@@ -4,144 +4,453 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#7c3aed">
   <title>Usrati Tester Ordering</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #faf7ff;
-      color: #30243b;
+      margin: 0; font-family: Arial, sans-serif;
+      background: #f5f6f8; color: #252525;
     }
     header {
-      background: #7c3aed;
-      color: white;
-      padding: 28px 20px;
-      text-align: center;
+      background: #563b75; color: white;
+      padding: 22px 16px; text-align: center;
     }
-    header h1 { margin: 0 0 8px; }
-    main {
-      max-width: 560px;
-      margin: 28px auto;
-      padding: 0 16px;
-    }
+    header h1 { margin: 0 0 6px; font-size: 23px; }
+    main { max-width: 650px; margin: 25px auto; padding: 0 15px; }
     .card {
-      background: white;
-      padding: 22px;
-      border-radius: 16px;
-      box-shadow: 0 3px 15px #0000000d;
-      margin-bottom: 18px;
+      background: white; padding: 22px; border-radius: 12px;
+      margin-bottom: 18px; box-shadow: 0 2px 10px #0000000d;
     }
-    h2 { margin-top: 0; }
-    label {
-      display: block;
-      margin: 14px 0 6px;
-      font-weight: bold;
-      font-size: 14px;
-    }
+    h2 { font-size: 19px; margin-top: 0; }
+    label { display: block; font-size: 14px; margin: 13px 0 6px; }
     input, select, textarea {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #ddd;
-      border-radius: 9px;
-      font: inherit;
+      width: 100%; padding: 12px; border: 1px solid #ccc;
+      border-radius: 7px; font-size: 15px; background: white;
     }
+    textarea { min-height: 75px; resize: vertical; }
     button {
-      width: 100%;
-      border: 0;
-      border-radius: 9px;
-      padding: 13px;
-      margin-top: 16px;
-      background: #7c3aed;
-      color: white;
-      font-weight: bold;
-      font-size: 16px;
-      cursor: pointer;
+      border: 0; padding: 12px 16px; border-radius: 7px;
+      background: #563b75; color: white; font-size: 15px;
+      cursor: pointer; margin-top: 14px; width: 100%;
     }
-    .note {
-      color: #716779;
-      font-size: 13px;
-      line-height: 1.6;
+    button.secondary { background: #777; }
+    button.danger { background: #b33b3b; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .hidden { display: none !important; }
+    .muted { color: #666; font-size: 13px; }
+    .notice {
+      padding: 12px; border-radius: 7px; margin: 12px 0;
+      background: #f0edf5; font-size: 14px;
     }
-    #total { font-size: 22px; font-weight: bold; color: #7c3aed; }
+    .success { background: #e7f6e9; color: #216b30; }
+    .error { background: #fdeaea; color: #9b2525; }
+    .order {
+      border: 1px solid #e1e1e1; border-radius: 8px;
+      padding: 14px; margin: 12px 0; font-size: 14px;
+    }
+    .order p { margin: 7px 0; }
+    .price { font-size: 20px; font-weight: bold; color: #563b75; }
+    .row { display: flex; gap: 10px; }
+    .row button { flex: 1; }
+    @media(max-width:450px) {
+      .row { flex-direction: column; gap: 0; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Usrati Tester</h1>
-    <div>Tester Ordering System</div>
-  </header>
+<header>
+  <h1>USRATI TESTER ORDERING</h1>
+  <div>Reseller Ordering System</div>
+</header>
 
-  <main>
-    <section class="card">
-      <h2>Pesanan Tester</h2>
-      <p>Harga tester: RM9.00 / bekas</p>
+<main>
+  <div id="message" class="notice hidden"></div>
 
-      <label for="name">Nama penerima</label>
-      <input id="name" placeholder="Nama penuh">
+  <section id="authSection" class="card">
+    <h2>Login</h2>
+    <label>Email</label>
+    <input id="loginEmail" type="email" placeholder="Email anda">
+    <label>Password</label>
+    <input id="loginPassword" type="password" placeholder="Password">
+    <button id="loginBtn" onclick="login()">Login</button>
 
-      <label for="phone">Nombor telefon</label>
-      <input id="phone" type="tel" placeholder="0123456789">
+    <div class="notice">
+      Belum mempunyai akaun? Daftar sebagai reseller di bawah.
+    </div>
 
-      <label for="address">Alamat penghantaran</label>
-      <textarea id="address" rows="3" placeholder="Alamat penuh"></textarea>
+    <h2>Daftar Akaun Reseller</h2>
+    <label>Nama penuh</label>
+    <input id="regName" placeholder="Nama penuh">
+    <label>Nombor telefon</label>
+    <input id="regPhone" placeholder="Contoh: 0123456789">
+    <label>Email</label>
+    <input id="regEmail" type="email" placeholder="Email">
+    <label>Password</label>
+    <input id="regPassword" type="password" placeholder="Minimum 6 aksara">
+    <button onclick="register()">Daftar Akaun</button>
+  </section>
 
-      <label for="state">Negeri</label>
+  <section id="pendingSection" class="card hidden">
+    <h2>Akaun Menunggu Kelulusan</h2>
+    <p>Akaun anda telah didaftarkan. Sila tunggu HQ meluluskan akaun sebelum membuat pesanan.</p>
+    <button class="secondary" onclick="logout()">Logout</button>
+  </section>
+
+  <section id="rejectedSection" class="card hidden">
+    <h2>Akaun Tidak Diluluskan</h2>
+    <p>Akaun anda belum diluluskan. Sila hubungi HQ untuk maklumat lanjut.</p>
+    <button class="secondary" onclick="logout()">Logout</button>
+  </section>
+
+  <section id="resellerSection" class="hidden">
+    <div class="card">
+      <div class="row" style="align-items:center">
+        <div style="flex:1">
+          <h2>Tempahan Tester</h2>
+          <div class="muted" id="resellerWelcome"></div>
+        </div>
+        <button class="secondary" style="width:auto" onclick="logout()">Logout</button>
+      </div>
+      <div class="notice">
+        Harga tester: <strong>RM9 sebalang</strong><br>
+        Postage SM: RM7 bagi setiap 1–5 balang<br>
+        Postage SS: RM11 bagi setiap 1–5 balang
+      </div>
+      <label>Nama penerima</label>
+      <input id="recipient" placeholder="Nama penerima">
+      <label>Nombor telefon</label>
+      <input id="phone" placeholder="Nombor telefon">
+      <label>Alamat penghantaran</label>
+      <textarea id="address" placeholder="Alamat lengkap"></textarea>
+      <label>Negeri</label>
       <select id="state">
         <option value="">Pilih negeri</option>
-        <option>Johor</option>
-        <option>Kedah</option>
-        <option>Kelantan</option>
-        <option>Melaka</option>
-        <option>Negeri Sembilan</option>
-        <option>Pahang</option>
-        <option>Perak</option>
-        <option>Perlis</option>
-        <option>Pulau Pinang</option>
-        <option>Selangor</option>
-        <option>Terengganu</option>
-        <option>W.P. Kuala Lumpur</option>
-        <option>W.P. Putrajaya</option>
-        <option>W.P. Labuan</option>
-        <option>Sabah</option>
-        <option>Sarawak</option>
+        <option>Johor</option><option>Kedah</option>
+        <option>Kelantan</option><option>Melaka</option>
+        <option>Negeri Sembilan</option><option>Pahang</option>
+        <option>Perak</option><option>Perlis</option>
+        <option>Pulau Pinang</option><option>Sabah</option>
+        <option>Sarawak</option><option>Selangor</option>
+        <option>Terengganu</option><option>W.P. Kuala Lumpur</option>
+        <option>W.P. Putrajaya</option><option>W.P. Labuan</option>
       </select>
-
-      <label for="quantity">Kuantiti tester</label>
+      <label>Kuantiti (balang)</label>
       <input id="quantity" type="number" min="1" value="1" oninput="calculate()">
+      <div class="notice" id="calculation">
+        Jumlah harga akan dipaparkan di sini.
+      </div>
+      <button id="orderBtn" onclick="placeOrder()">Hantar Pesanan</button>
+    </div>
 
-      <p class="note">Postage dikira mengikut gandaan 5 bekas.</p>
-      <p>Jumlah bayaran:</p>
-      <div id="total">RM16.00</div>
+    <div class="card">
+      <h2>Sejarah Pesanan Saya</h2>
+      <button class="secondary" onclick="loadMyOrders()">Refresh Pesanan</button>
+      <div id="myOrders">Belum memuatkan pesanan.</div>
+    </div>
+  </section>
 
-      <button onclick="previewOrder()">Submit Order</button>
-      <p id="message" class="note"></p>
-    </section>
+  <section id="hqSection" class="hidden">
+    <div class="card">
+      <div class="row" style="align-items:center">
+        <h2 style="flex:1">HQ Dashboard</h2>
+        <button class="secondary" style="width:auto" onclick="logout()">Logout</button>
+      </div>
+      <p class="muted">Pengurusan akaun, harga, stok dan pesanan tester.</p>
+    </div>
 
-    <p class="note" style="text-align:center">
-      Usrati Tester Ordering
-    </p>
-  </main>
+    <div class="card">
+      <h2>Tetapan Harga dan Postage</h2>
+      <label>Harga tester (RM)</label>
+      <input id="hqPrice" type="number" step="0.01">
+      <label>Postage SM (RM bagi 1–5 balang)</label>
+      <input id="hqSM" type="number" step="0.01">
+      <label>Postage SS (RM bagi 1–5 balang)</label>
+      <input id="hqSS" type="number" step="0.01">
+      <label>Stok semasa (balang)</label>
+      <input id="hqStock" type="number" min="0">
+      <button onclick="saveSettings()">Simpan Harga dan Stok</button>
+    </div>
 
-  <script>
-    function calculate() {
-      const qty = Math.max(1, Number(document.getElementById('quantity').value) || 1);
-      const state = document.getElementById('state').value;
-      const postage = Math.ceil(qty / 5) * (
-        ['Sabah', 'Sarawak', 'W.P. Labuan'].includes(state) ? 11 : 7
-      );
-      document.getElementById('total').textContent =
-        'RM' + (qty * 9 + postage).toFixed(2);
-    }
+    <div class="card">
+      <h2>Akaun Reseller</h2>
+      <button class="secondary" onclick="loadProfiles()">Refresh Akaun</button>
+      <div id="profilesList"></div>
+    </div>
 
-    document.getElementById('state').addEventListener('change', calculate);
+    <div class="card">
+      <h2>Semua Pesanan</h2>
+      <button class="secondary" onclick="loadAllOrders()">Refresh Pesanan</button>
+      <div id="allOrders"></div>
+    </div>
+  </section>
+</main>
 
-    function previewOrder() {
-      document.getElementById('message').textContent =
-        'Paparan percubaan sahaja. Sistem order sebenar akan disambungkan ke database selepas ini.';
-      calculate();
-    }
-  </script>
+<script>
+const SUPABASE_URL = "https://ijgrkvcrvterlejrntzf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_RnPKKxvphB9Re1Za_QiPiw_AO5Petl0";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let currentProfile = null;
+let settings = null;
+let inventory = null;
+
+function showMessage(message, type = "") {
+  const box = document.getElementById("message");
+  box.textContent = message;
+  box.className = "notice " + type;
+  box.classList.remove("hidden");
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+function hideAll() {
+  ["authSection","pendingSection","rejectedSection","resellerSection","hqSection"]
+    .forEach(id => document.getElementById(id).classList.add("hidden"));
+}
+function money(value) {
+  return "RM" + Number(value).toFixed(2);
+}
+async function login() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  if (!email || !password) return showMessage("Sila masukkan email dan password.", "error");
+  const {error} = await db.auth.signInWithPassword({email, password});
+  if (error) return showMessage(error.message, "error");
+  await checkSession();
+}
+async function register() {
+  const full_name = document.getElementById("regName").value.trim();
+  const phone = document.getElementById("regPhone").value.trim();
+  const email = document.getElementById("regEmail").value.trim();
+  const password = document.getElementById("regPassword").value;
+  if (!full_name || !phone || !email || !password)
+    return showMessage("Sila lengkapkan semua maklumat.", "error");
+  if (password.length < 6)
+    return showMessage("Password mestilah sekurang-kurangnya 6 aksara.", "error");
+
+  const {data, error} = await db.auth.signUp({
+    email, password,
+    options: {data: {full_name, phone}}
+  });
+  if (error) return showMessage(error.message, "error");
+  if (!data.session) {
+    showMessage("Pendaftaran diterima. Sila semak email untuk pengesahan, jika diminta, kemudian login. Akaun menunggu kelulusan HQ.", "success");
+    return;
+  }
+  showMessage("Pendaftaran berjaya. Akaun anda menunggu kelulusan HQ.", "success");
+  await checkSession();
+}
+async function logout() {
+  await db.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  hideAll();
+  document.getElementById("authSection").classList.remove("hidden");
+  showMessage("Anda telah logout.");
+}
+async function checkSession() {
+  const {data} = await db.auth.getSession();
+  currentUser = data.session?.user || null;
+  hideAll();
+  if (!currentUser) {
+    document.getElementById("authSection").classList.remove("hidden");
+    return;
+  }
+  const {data: profile, error} = await db.from("profiles")
+    .select("*").eq("id", currentUser.id).single();
+  if (error) {
+    showMessage("Tidak dapat membaca profil: " + error.message, "error");
+    return;
+  }
+  currentProfile = profile;
+  if (profile.role === "hq" && profile.approval_status === "approved") {
+    document.getElementById("hqSection").classList.remove("hidden");
+    await loadHQ();
+  } else if (profile.approval_status === "approved") {
+    document.getElementById("resellerSection").classList.remove("hidden");
+    document.getElementById("resellerWelcome").textContent = "Selamat datang, " + (profile.full_name || "");
+    await loadSettings();
+    await loadMyOrders();
+    calculate();
+  } else if (profile.approval_status === "rejected") {
+    document.getElementById("rejectedSection").classList.remove("hidden");
+  } else {
+    document.getElementById("pendingSection").classList.remove("hidden");
+  }
+}
+async function loadSettings() {
+  const [s, i] = await Promise.all([
+    db.from("tester_settings").select("*").eq("id", true).single(),
+    db.from("tester_inventory").select("*").eq("id", true).single()
+  ]);
+  if (s.error || i.error) {
+    showMessage("Gagal mendapatkan tetapan atau stok.", "error");
+    return;
+  }
+  settings = s.data;
+  inventory = i.data;
+}
+function calculate() {
+  if (!settings) return;
+  const qty = Math.max(0, Number(document.getElementById("quantity").value) || 0);
+  const state = document.getElementById("state").value;
+  const rate = ["Sabah","Sarawak"].includes(state) ? settings.postage_ss : settings.postage_sm;
+  const postage = Math.ceil(qty / 5) * rate;
+  const subtotal = qty * settings.unit_price;
+  const total = subtotal + postage;
+  document.getElementById("calculation").innerHTML =
+    "Harga barang: " + money(subtotal) +
+    "<br>Postage: " + money(postage) +
+    "<br><strong>Jumlah: " + money(total) + "</strong>" +
+    "<br><span class='muted'>Stok tersedia: " + inventory.stock + " balang</span>";
+}
+async function placeOrder() {
+  const recipient_name = document.getElementById("recipient").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const delivery_address = document.getElementById("address").value.trim();
+  const state = document.getElementById("state").value;
+  const quantity = Number(document.getElementById("quantity").value);
+  if (!recipient_name || !phone || !delivery_address || !state || !Number.isInteger(quantity) || quantity < 1)
+    return showMessage("Sila lengkapkan semua maklumat pesanan dengan betul.", "error");
+  if (quantity > inventory.stock)
+    return showMessage("Stok tidak mencukupi. Stok tersedia: " + inventory.stock, "error");
+  if (!confirm("Hantar pesanan ini? Stok akan ditolak sebaik pesanan berjaya dihantar.")) return;
+
+  const btn = document.getElementById("orderBtn");
+  btn.disabled = true;
+  const {data, error} = await db.rpc("submit_tester_order", {
+    p_recipient_name: recipient_name,
+    p_phone: phone,
+    p_delivery_address: delivery_address,
+    p_state: state,
+    p_quantity: quantity
+  });
+  btn.disabled = false;
+  if (error) return showMessage(error.message, "error");
+  showMessage("Pesanan berjaya dihantar! Sila teruskan ke proses pembayaran apabila fungsi pembayaran diaktifkan.", "success");
+  document.getElementById("recipient").value = "";
+  document.getElementById("phone").value = "";
+  document.getElementById("address").value = "";
+  document.getElementById("quantity").value = 1;
+  await loadSettings();
+  calculate();
+  await loadMyOrders();
+}
+async function loadMyOrders() {
+  const box = document.getElementById("myOrders");
+  const {data, error} = await db.from("tester_orders").select("*")
+    .eq("user_id", currentUser.id).order("created_at", {ascending:false});
+  if (error) { box.textContent = error.message; return; }
+  if (!data.length) { box.textContent = "Belum ada pesanan."; return; }
+  box.innerHTML = data.map(o => `
+    <div class="order">
+      <p><strong>Pesanan #${o.order_number}</strong></p>
+      <p>Tarikh: ${new Date(o.created_at).toLocaleString("ms-MY")}</p>
+      <p>Kuantiti: ${o.quantity} balang</p>
+      <p>Jumlah: <strong>${money(o.total_amount)}</strong></p>
+      <p>Status pesanan: ${o.order_status}</p>
+      <p>Status pembayaran: ${o.payment_status}</p>
+      ${o.tracking_number ? `<p>Tracking: ${o.courier || ""} - ${o.tracking_number}</p>` : ""}
+      ${o.tracking_url ? `<p><a href="${o.tracking_url}" target="_blank" rel="noopener">Semak tracking</a></p>` : ""}
+    </div>`).join("");
+}
+async function loadHQ() {
+  const [s, i] = await Promise.all([
+    db.from("tester_settings").select("*").eq("id", true).single(),
+    db.from("tester_inventory").select("*").eq("id", true).single()
+  ]);
+  if (s.error || i.error) return showMessage("Gagal memuatkan tetapan HQ.", "error");
+  settings = s.data; inventory = i.data;
+  document.getElementById("hqPrice").value = settings.unit_price;
+  document.getElementById("hqSM").value = settings.postage_sm;
+  document.getElementById("hqSS").value = settings.postage_ss;
+  document.getElementById("hqStock").value = inventory.stock;
+  await loadProfiles();
+  await loadAllOrders();
+}
+async function saveSettings() {
+  const unit_price = Number(document.getElementById("hqPrice").value);
+  const postage_sm = Number(document.getElementById("hqSM").value);
+  const postage_ss = Number(document.getElementById("hqSS").value);
+  const stock = Number(document.getElementById("hqStock").value);
+  if (![unit_price, postage_sm, postage_ss, stock].every(Number.isFinite) ||
+      unit_price < 0 || postage_sm < 0 || postage_ss < 0 ||
+      !Number.isInteger(stock) || stock < 0)
+    return showMessage("Sila masukkan harga, postage dan stok yang sah.", "error");
+
+  const [a,b] = await Promise.all([
+    db.from("tester_settings").update({unit_price, postage_sm, postage_ss}).eq("id", true),
+    db.from("tester_inventory").update({stock, updated_at: new Date().toISOString()}).eq("id", true)
+  ]);
+  if (a.error || b.error) return showMessage("Gagal menyimpan: " + (a.error?.message || b.error?.message), "error");
+  showMessage("Tetapan harga, postage dan stok berjaya disimpan.", "success");
+  await loadHQ();
+}
+async function loadProfiles() {
+  const box = document.getElementById("profilesList");
+  const {data, error} = await db.from("profiles").select("*").order("created_at", {ascending:false});
+  if (error) { box.textContent = error.message; return; }
+  const resellers = data.filter(p => p.role === "reseller");
+  if (!resellers.length) { box.textContent = "Belum ada reseller."; return; }
+  box.innerHTML = resellers.map(p => `
+    <div class="order">
+      <p><strong>${escapeHTML(p.full_name || "Tiada nama")}</strong></p>
+      <p>${escapeHTML(p.phone || "")}</p>
+      <p>Status: ${escapeHTML(p.approval_status)}</p>
+      ${p.approval_status !== "approved" ? `<button onclick="approveProfile('${p.id}')">Luluskan Akaun</button>` : ""}
+      ${p.approval_status === "approved" ? `<button class="danger" onclick="rejectProfile('${p.id}')">Tolak Akaun</button>` : ""}
+    </div>`).join("");
+}
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+async function approveProfile(id) {
+  if (!confirm("Luluskan akaun reseller ini?")) return;
+  const {error} = await db.from("profiles").update({approval_status:"approved"}).eq("id", id);
+  if (error) return showMessage(error.message, "error");
+  showMessage("Akaun reseller telah diluluskan.", "success");
+  await loadProfiles();
+}
+async function rejectProfile(id) {
+  if (!confirm("Tukar status akaun ini kepada rejected?")) return;
+  const {error} = await db.from("profiles").update({approval_status:"rejected"}).eq("id", id);
+  if (error) return showMessage(error.message, "error");
+  showMessage("Status akaun telah dikemas kini.", "success");
+  await loadProfiles();
+}
+async function loadAllOrders() {
+  const box = document.getElementById("allOrders");
+  const {data, error} = await db.from("tester_orders").select("*").order("created_at", {ascending:false});
+  if (error) { box.textContent = error.message; return; }
+  if (!data.length) { box.textContent = "Belum ada pesanan."; return; }
+  box.innerHTML = data.map(o => `
+    <div class="order">
+      <p><strong>Pesanan #${o.order_number}</strong></p>
+      <p>Penerima: ${escapeHTML(o.recipient_name)}</p>
+      <p>Telefon: ${escapeHTML(o.phone)}</p>
+      <p>Alamat: ${escapeHTML(o.delivery_address)}, ${escapeHTML(o.state)}</p>
+      <p>Kuantiti: ${o.quantity} | Jumlah: <strong>${money(o.total_amount)}</strong></p>
+      <p>Status pesanan: ${escapeHTML(o.order_status)}</p>
+      <p>Status pembayaran: ${escapeHTML(o.payment_status)}</p>
+      <p>Tarikh: ${new Date(o.created_at).toLocaleString("ms-MY")}</p>
+      ${o.order_status !== "cancelled" && !["shipped","delivered"].includes(o.order_status)
+        ? `<button class="danger" onclick="cancelOrder('${o.id}')">Batalkan Pesanan</button>` : ""}
+    </div>`).join("");
+}
+async function cancelOrder(id) {
+  if (!confirm("Batalkan pesanan ini dan pulangkan stok?")) return;
+  const {data, error} = await db.rpc("cancel_tester_order", {p_order_id:id});
+  if (error) return showMessage(error.message, "error");
+  showMessage(data, "success");
+  await loadAllOrders();
+  await loadHQ();
+}
+db.auth.onAuthStateChange(() => {
+  setTimeout(() => checkSession(), 0);
+});
+checkSession();
+</script>
 </body>
 </html>
