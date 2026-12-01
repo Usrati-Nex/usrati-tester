@@ -368,32 +368,116 @@ async function placeOrder() {
   calculate();
   await loadMyOrders();
 }
+
 async function loadMyOrders() {
   const box = document.getElementById("myOrders");
+
+  // Ambil maklumat pesanan
   const {data, error} = await db.from("tester_orders").select("*")
-    .eq("user_id", currentUser.id).order("created_at", {ascending:false});
-  if (error) { box.textContent = error.message; return; }
-  if (!data.length) { box.textContent = "Belum ada pesanan."; return; }
-  box.innerHTML = data.map(o => `
-  <div class="order">
-    <p><strong>Pesanan #${o.order_number}</strong></p>
-    <p>Tarikh: ${new Date(o.created_at).toLocaleString("ms-MY")}</p>
-    <p>Kuantiti: ${o.quantity} balang</p>
-    <p>Jumlah: <strong>${money(o.total_amount)}</strong></p>
-    <p>Status pesanan: ${o.order_status}</p>
-    <p>Status pembayaran: ${o.payment_status}</p>
+    .eq("user_id", currentUser.id)
+    .order("created_at", {ascending:false});
 
-    ${o.payment_rejection_note ? `<p>Sebab ditolak: ${o.payment_rejection_note}</p>` : ""}
+  if (error) {
+    box.textContent = error.message;
+    return;
+  }
 
-    ${["awaiting_payment", "rejected"].includes(o.payment_status) && o.order_status !== "cancelled" ? `
-      <p><label for="proof-${o.id}">Pilih bukti pembayaran (JPG, PNG atau PDF):</label></p>
-      <input type="file" id="proof-${o.id}" accept="image/jpeg,image/png,application/pdf">
-      <button onclick="uploadPaymentProof('${o.id}')">Hantar Bukti Pembayaran</button>
-    ` : ""}
+  if (!data.length) {
+    box.textContent = "Belum ada pesanan.";
+    return;
+  }
 
-    ${o.tracking_number ? `<p>Tracking: ${o.courier || ""} - ${o.tracking_number}</p>` : ""}
-    ${o.tracking_url ? `<p><a href="${o.tracking_url}" target="_blank" rel="noopener">Semak tracking</a></p>` : ""}
-  </div>`).join("");
+  // Ambil tetapan pembayaran HQ
+  const {data: settings, error: settingsError} = await db
+    .from("tester_payment_settings")
+    .select("*")
+    .eq("id", true)
+    .single();
+
+  if (settingsError) {
+    box.textContent = "Gagal memuatkan tetapan pembayaran: " + settingsError.message;
+    return;
+  }
+
+  // Maklumat bank
+  const bankInfo = settings.bank_transfer_enabled ? `
+    <h4>Bayaran melalui Bank Transfer</h4>
+    <p>Nama Bank: ${settings.bank_name || "-"}</p>
+    <p>Nama Akaun: ${settings.account_name || "-"}</p>
+    <p>Nombor Akaun: ${settings.account_number || "-"}</p>
+  ` : "";
+
+  // Maklumat DuitNow QR
+  const duitnowInfo = settings.duitnow_enabled ? `
+    <h4>Bayaran melalui DuitNow QR</h4>
+    ${settings.duitnow_qr_url ? `
+      <img src="${settings.duitnow_qr_url}"
+        alt="DuitNow QR"
+        style="max-width:220px;width:100%;height:auto;">
+    ` : "<p>QR DuitNow belum dimuat naik oleh HQ.</p>"}
+  ` : "";
+
+  const paymentInfo = `
+    <div class="payment-info">
+      <h3>Maklumat Pembayaran</h3>
+      ${bankInfo}
+      ${duitnowInfo}
+      ${settings.payment_instruction ? `
+        <h4>Arahan Pembayaran</h4>
+        <p>${settings.payment_instruction}</p>
+      ` : ""}
+    </div>
+  `;
+
+  // Paparkan sejarah pesanan
+  box.innerHTML = data.map(o => {
+    const needsPayment =
+      ["awaiting_payment", "rejected"].includes(o.payment_status)
+      && o.order_status !== "cancelled";
+
+    return `
+      <div class="order">
+        <p><strong>Pesanan #${o.order_number}</strong></p>
+        <p>Tarikh: ${new Date(o.created_at).toLocaleString("ms-MY")}</p>
+        <p>Kuantiti: ${o.quantity} balang</p>
+        <p>Jumlah: <strong>${money(o.total_amount)}</strong></p>
+        <p>Status pesanan: ${o.order_status}</p>
+        <p>Status pembayaran: ${o.payment_status}</p>
+
+        ${o.payment_rejection_note ? `
+          <p>Sebab ditolak: ${o.payment_rejection_note}</p>
+        ` : ""}
+
+        ${needsPayment ? `
+          ${paymentInfo}
+
+          <p>
+            <label for="proof-${o.id}">
+              Pilih bukti pembayaran (JPG, PNG atau PDF):
+            </label>
+          </p>
+
+          <input type="file"
+            id="proof-${o.id}"
+            accept="image/jpeg,image/png,application/pdf">
+
+          <button onclick="uploadPaymentProof('${o.id}')">
+            Hantar Bukti Pembayaran
+          </button>
+        ` : ""}
+
+        ${o.tracking_number ? `
+          <p>Tracking: ${o.courier || ""} - ${o.tracking_number}</p>
+        ` : ""}
+
+        ${o.tracking_url ? `
+          <p><a href="${o.tracking_url}" target="_blank" rel="noopener">
+            Semak tracking
+          </a></p>
+        ` : ""}
+      </div>
+    `;
+  }).join("");
 }
 
   async function uploadPaymentProof(orderId) {
