@@ -694,6 +694,33 @@ async function loadAllOrders() {
       `;
     }
 
+    const whatsappNumber = (o.phone || "")
+      .replace(/\D/g, "")
+      .replace(/^0/, "60");
+
+    const whatsappMessage = `
+Assalamualaikum.
+
+Pesanan tester Usrati anda telah dihantar.
+
+Courier: ${o.courier || "-"}
+Tracking Number: ${o.tracking_number || "-"}
+${o.tracking_url ? "Tracking Link: " + o.tracking_url : ""}
+
+Terima kasih kerana membeli dengan Usrati.
+    `.trim();
+
+    const whatsappButton = o.tracking_number && whatsappNumber
+      ? `
+        <p>
+          <a href="https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}"
+            target="_blank" rel="noopener">
+            <button type="button">WhatsApp Penerima</button>
+          </a>
+        </p>
+      `
+      : "";
+
     return `
       <div class="order">
         <p><strong>Pesanan #${o.order_number}</strong></p>
@@ -710,6 +737,7 @@ async function loadAllOrders() {
         ${proofLink}
         ${reviewButtons}
         ${shipmentPanel}
+        ${whatsappButton}
 
         ${o.tracking_number ? `
           <p>Tracking: ${escapeHTML(o.courier || "")} - ${escapeHTML(o.tracking_number)}</p>
