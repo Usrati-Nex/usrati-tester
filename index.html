@@ -591,6 +591,7 @@ async function rejectProfile(id) {
   await loadProfiles();
 }
 
+
 async function loadAllOrders() {
   const box = document.getElementById("allOrders");
 
@@ -618,12 +619,10 @@ async function loadAllOrders() {
 
       if (!proofError && proof) {
         proofLink = `
-          <p>
-            <a href="${escapeHTML(proof.signedUrl)}"
-              target="_blank" rel="noopener">
-              Lihat Bukti Pembayaran
-            </a>
-          </p>
+          <p><a href="${escapeHTML(proof.signedUrl)}"
+            target="_blank" rel="noopener">
+            Lihat Bukti Pembayaran
+          </a></p>
         `;
       } else {
         proofLink = "<p>Resit tidak dapat dibuka.</p>";
@@ -640,6 +639,61 @@ async function loadAllOrders() {
         </button>
       ` : "";
 
+    let shipmentPanel = "";
+
+    if (o.payment_status === "verified"
+        && !["cancelled", "delivered"].includes(o.order_status)) {
+
+      let options = "";
+
+      if (o.order_status === "pending") {
+        options = `<option value="processing">Processing</option>`;
+      } else if (o.order_status === "processing") {
+        options = `
+          <option value="processing">Processing</option>
+          <option value="shipped">Shipped</option>
+        `;
+      } else if (o.order_status === "shipped") {
+        options = `
+          <option value="shipped">Shipped</option>
+          <option value="delivered">Delivered</option>
+        `;
+      }
+
+      shipmentPanel = `
+        <div class="shipment-info">
+          <h4>Pengurusan Penghantaran</h4>
+
+          <p>Status penghantaran:</p>
+          <select id="shipStatus-${o.id}">
+            ${options}
+          </select>
+
+          <p>Courier:</p>
+          <input id="shipCourier-${o.id}"
+            type="text"
+            placeholder="Contoh: J&T Express"
+            value="${escapeHTML(o.courier || "")}">
+
+          <p>Tracking Number:</p>
+          <input id="shipTracking-${o.id}"
+            type="text"
+            placeholder="Masukkan nombor tracking"
+            value="${escapeHTML(o.tracking_number || "")}">
+
+          <p>Tracking URL:</p>
+          <input id="shipUrl-${o.id}"
+            type="url"
+            placeholder="https://..."
+            value="${escapeHTML(o.tracking_url || "")}">
+
+          <button onclick="saveShipment('${o.id}')">
+            Simpan Penghantaran
+          </button>
+        </div>
+      `;
+    }
+
     return `
       <div class="order">
         <p><strong>Pesanan #${o.order_number}</strong></p>
@@ -655,6 +709,18 @@ async function loadAllOrders() {
 
         ${proofLink}
         ${reviewButtons}
+        ${shipmentPanel}
+
+        ${o.tracking_number ? `
+          <p>Tracking: ${escapeHTML(o.courier || "")} - ${escapeHTML(o.tracking_number)}</p>
+        ` : ""}
+
+        ${o.tracking_url ? `
+          <p><a href="${escapeHTML(o.tracking_url)}"
+            target="_blank" rel="noopener">
+            Semak Tracking
+          </a></p>
+        ` : ""}
 
         ${o.order_status !== "cancelled"
           && !["shipped","delivered"].includes(o.order_status)
@@ -668,6 +734,7 @@ async function loadAllOrders() {
 
   box.innerHTML = orderHTML.join("");
 }
+
 async function cancelOrder(id) {
   if (!confirm("Batalkan pesanan ini dan pulangkan stok?")) return;
   const {data, error} = await db.rpc("cancel_tester_order", {p_order_id:id});
@@ -677,6 +744,39 @@ async function cancelOrder(id) {
   await loadHQ();
 }
 
+
+async function saveShipment(orderId) {
+  const status = document.getElementById("shipStatus-" + orderId).value;
+  const courier = document.getElementById("shipCourier-" + orderId).value.trim();
+  const trackingNumber = document.getElementById("shipTracking-" + orderId).value.trim();
+  const trackingUrl = document.getElementById("shipUrl-" + orderId).value.trim();
+
+  if (status === "shipped" && (!courier || !trackingNumber)) {
+    showMessage("Sila isi courier dan tracking number.", "error");
+    return;
+  }
+
+  if (trackingUrl && !/^https?:\/\/.+/i.test(trackingUrl)) {
+    showMessage("Tracking URL mestilah bermula dengan http:// atau https://.", "error");
+    return;
+  }
+
+  const {data, error} = await db.rpc("update_tester_shipment", {
+    p_order_id: orderId,
+    p_status: status,
+    p_courier: courier || null,
+    p_tracking_number: trackingNumber || null,
+    p_tracking_url: trackingUrl || null
+  });
+
+  if (error) {
+    showMessage(error.message, "error");
+    return;
+  }
+
+  showMessage(data, "success");
+  await loadAllOrders();
+}
   
 async function reviewPayment(orderId, approved) {
   let rejectionNote = null;
