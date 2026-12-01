@@ -607,15 +607,22 @@ async function savePaymentSettings() {
 
   if (qrUrl) updateData.duitnow_qr_url = qrUrl;
 
-  const {error} = await db
-    .from("tester_payment_settings")
-    .update(updateData)
-    .eq("id", true);
+ const {data: savedRow, error} = await db
+  .from("tester_payment_settings")
+  .update(updateData)
+  .eq("id", true)
+  .select("id")
+  .maybeSingle();
 
-  if (error) {
-    showMessage(error.message, "error");
-    return;
-  }
+if (error) {
+  showMessage("Gagal menyimpan: " + error.message, "error");
+  return;
+}
+
+if (!savedRow) {
+  showMessage("Tiada rekod dikemas kini. Sila semak kebenaran HQ.", "error");
+  return;
+}
 
   showMessage("Tetapan pembayaran berjaya disimpan.", "success");
 }
