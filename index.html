@@ -183,6 +183,38 @@
       <button class="secondary" onclick="loadAllOrders()">Refresh Pesanan</button>
       <div id="allOrders"></div>
     </div>
+    <div class="card">
+  <h2>Tetapan Pembayaran</h2>
+
+  <label>Nama Bank</label>
+  <input id="payBankName" placeholder="Contoh: Maybank">
+
+  <label>Nama Pemilik Akaun</label>
+  <input id="payAccountName" placeholder="Nama pemilik akaun">
+
+  <label>Nombor Akaun</label>
+  <input id="payAccountNumber" placeholder="Nombor akaun bank">
+
+ <label>Kaedah Pembayaran</label>
+
+<label>
+  <input type="checkbox" id="payBankEnabled" checked>
+  Bank Transfer
+</label>
+
+<label>
+  <input type="checkbox" id="payDuitNowEnabled" checked>
+  DuitNow QR
+</label>
+
+  <label>QR DuitNow</label>
+  <input id="payQrFile" type="file" accept="image/png,image/jpeg">
+
+  <label>Arahan Pembayaran</label>
+  <textarea id="payInstruction" placeholder="Masukkan arahan pembayaran"></textarea>
+
+  <button onclick="savePaymentSettings()">Simpan Tetapan Pembayaran</button>
+</div>
   </section>
 </main>
 
@@ -343,16 +375,69 @@ async function loadMyOrders() {
   if (error) { box.textContent = error.message; return; }
   if (!data.length) { box.textContent = "Belum ada pesanan."; return; }
   box.innerHTML = data.map(o => `
-    <div class="order">
-      <p><strong>Pesanan #${o.order_number}</strong></p>
-      <p>Tarikh: ${new Date(o.created_at).toLocaleString("ms-MY")}</p>
-      <p>Kuantiti: ${o.quantity} balang</p>
-      <p>Jumlah: <strong>${money(o.total_amount)}</strong></p>
-      <p>Status pesanan: ${o.order_status}</p>
-      <p>Status pembayaran: ${o.payment_status}</p>
-      ${o.tracking_number ? `<p>Tracking: ${o.courier || ""} - ${o.tracking_number}</p>` : ""}
-      ${o.tracking_url ? `<p><a href="${o.tracking_url}" target="_blank" rel="noopener">Semak tracking</a></p>` : ""}
-    </div>`).join("");
+  <div class="order">
+    <p><strong>Pesanan #${o.order_number}</strong></p>
+    <p>Tarikh: ${new Date(o.created_at).toLocaleString("ms-MY")}</p>
+    <p>Kuantiti: ${o.quantity} balang</p>
+    <p>Jumlah: <strong>${money(o.total_amount)}</strong></p>
+    <p>Status pesanan: ${o.order_status}</p>
+    <p>Status pembayaran: ${o.payment_status}</p>
+
+    ${o.payment_rejection_note ? `<p>Sebab ditolak: ${o.payment_rejection_note}</p>` : ""}
+
+    ${["awaiting_payment", "rejected"].includes(o.payment_status) && o.order_status !== "cancelled" ? `
+      <p><label for="proof-${o.id}">Pilih bukti pembayaran (JPG, PNG atau PDF):</label></p>
+      <input type="file" id="proof-${o.id}" accept="image/jpeg,image/png,application/pdf">
+      <button onclick="uploadPaymentProof('${o.id}')">Hantar Bukti Pembayaran</button>
+    ` : ""}
+
+    ${o.tracking_number ? `<p>Tracking: ${o.courier || ""} - ${o.tracking_number}</p>` : ""}
+    ${o.tracking_url ? `<p><a href="${o.tracking_url}" target="_blank" rel="noopener">Semak tracking</a></p>` : ""}
+  </div>`).join("");
+}
+
+  async function uploadPaymentProof(orderId) {
+  const input = document.getElementById("proof-" + orderId);
+  const file = input.files[0];
+
+  if (!file) {
+    showMessage("Sila pilih bukti pembayaran dahulu.", "error");
+    return;
+  }
+
+  if (!["image/jpeg", "image/png", "application/pdf"].includes(file.type)) {
+    showMessage("Fail mestilah JPG, PNG atau PDF.", "error");
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    showMessage("Saiz fail maksimum ialah 5MB.", "error");
+    return;
+  }
+
+  const filePath = currentUser.id + "/" + orderId + "/" + Date.now() + "-" + file.name;
+
+  const {error: uploadError} = await db.storage
+    .from("payment-proofs")
+    .upload(filePath, file);
+
+  if (uploadError) {
+    showMessage(uploadError.message, "error");
+    return;
+  }
+
+  const {data, error} = await db.rpc("submit_payment_proof", {
+    p_order_id: orderId,
+    p_file_path: filePath
+  });
+
+  if (error) {
+    showMessage(error.message, "error");
+    return;
+  }
+
+  showMessage(data, "success");
+  await loadMyOrders();
 }
 async function loadHQ() {
   const [s, i] = await Promise.all([
@@ -367,6 +452,7 @@ async function loadHQ() {
   document.getElementById("hqStock").value = inventory.stock;
   await loadProfiles();
   await loadAllOrders();
+  await loadPaymentSettings();
 }
 async function saveSettings() {
   const unit_price = Number(document.getElementById("hqPrice").value);
@@ -447,6 +533,93 @@ async function cancelOrder(id) {
   await loadAllOrders();
   await loadHQ();
 }
+
+
+async function loadPaymentSettings() {
+  const {data, error} = await db
+    .from("tester_payment_settings")
+    .select("*")
+    .eq("id", true)
+    .single();
+
+  if (error) {
+    showMessage(error.message, "error");
+    return;
+  }
+
+  document.getElementById("payBankName").value = data.bank_name || "";
+  document.getElementById("payAccountName").value = data.account_name || "";
+  document.getElementById("payAccountNumber").value = data.account_number || "";
+  document.getElementById("payInstruction").value = data.payment_instruction || "";
+  document.getElementById("payBankEnabled").checked = data.bank_transfer_enabled;
+  document.getElementById("payDuitNowEnabled").checked = data.duitnow_enabled;
+}
+
+async function savePaymentSettings() {
+  const bankName = document.getElementById("payBankName").value.trim();
+  const accountName = document.getElementById("payAccountName").value.trim();
+  const accountNumber = document.getElementById("payAccountNumber").value.trim();
+  const instruction = document.getElementById("payInstruction").value.trim();
+  const bankEnabled = document.getElementById("payBankEnabled").checked;
+  const duitnowEnabled = document.getElementById("payDuitNowEnabled").checked;
+  const qrFile = document.getElementById("payQrFile").files[0];
+
+  let qrUrl = null;
+
+  if (qrFile) {
+    if (!["image/png", "image/jpeg"].includes(qrFile.type)) {
+      showMessage("QR mestilah dalam format PNG atau JPG.", "error");
+      return;
+    }
+
+    if (qrFile.size > 2 * 1024 * 1024) {
+      showMessage("Saiz QR maksimum ialah 2MB.", "error");
+      return;
+    }
+
+    const filePath = Date.now() + "-" + qrFile.name;
+
+    const {error: uploadError} = await db.storage
+      .from("payment-qr")
+      .upload(filePath, qrFile);
+
+    if (uploadError) {
+      showMessage(uploadError.message, "error");
+      return;
+    }
+
+    const {data: urlData} = db.storage
+      .from("payment-qr")
+      .getPublicUrl(filePath);
+
+    qrUrl = urlData.publicUrl;
+  }
+
+  const updateData = {
+    bank_name: bankName,
+    account_name: accountName,
+    account_number: accountNumber,
+    bank_transfer_enabled: bankEnabled,
+    duitnow_enabled: duitnowEnabled,
+    payment_instruction: instruction,
+    updated_at: new Date().toISOString()
+  };
+
+  if (qrUrl) updateData.duitnow_qr_url = qrUrl;
+
+  const {error} = await db
+    .from("tester_payment_settings")
+    .update(updateData)
+    .eq("id", true);
+
+  if (error) {
+    showMessage(error.message, "error");
+    return;
+  }
+
+  showMessage("Tetapan pembayaran berjaya disimpan.", "success");
+}
+
 db.auth.onAuthStateChange(() => {
   setTimeout(() => checkSession(), 0);
 });
