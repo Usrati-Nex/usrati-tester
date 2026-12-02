@@ -60,8 +60,8 @@
 </head>
 <body>
 <header>
-  <h1>USRATI TESTER ORDERING</h1>
-  <div>Reseller Ordering System</div>
+  <h1 id="websiteTitle">USRATI TESTER ORDERING</h1>
+  <div id="websiteTagline">Reseller Ordering System</div>
 </header>
 
 <main>
@@ -1169,6 +1169,9 @@ async function saveProduct() {
 
   document.getElementById("siteName").value = data.site_name || "";
   document.getElementById("siteTagline").value = data.tagline || "";
+
+  document.getElementById("websiteTitle").textContent = data.site_name || "";
+  document.getElementById("websiteTagline").textContent = data.tagline || "";
 
   const logoUrl = data.logo_path
     ? db.storage.from("site-assets").getPublicUrl(data.logo_path).data.publicUrl
