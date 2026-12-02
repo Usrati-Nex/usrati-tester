@@ -245,6 +245,7 @@ const SUPABASE_KEY = "sb_publishable_RnPKKxvphB9Re1Za_QiPiw_AO5Petl0";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
+let editingProductId = null;
 let currentProfile = null;
 let settings = null;
 let inventory = null;
@@ -558,6 +559,7 @@ async function loadHQ() {
   await loadProfiles();
   await loadAllOrders();
   await loadPaymentSettings();
+  await loadProducts();
 }
 async function saveSettings() {
   const unit_price = Number(document.getElementById("hqPrice").value);
@@ -954,6 +956,180 @@ db.auth.onAuthStateChange(() => {
   setTimeout(() => checkSession(), 0);
 });
 checkSession();
+async function loadProducts() {
+  const box = document.getElementById("productsList");
+
+  const { data, error } = await db
+    .from("tester_products")
+    .select("*")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    box.textContent = error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.textContent = "Belum ada produk.";
+    return;
+  }
+
+  box.innerHTML = data.map(product => {
+    const imageUrl = product.image_path
+      ? db.storage.from("product-images").getPublicUrl(product.image_path).data.publicUrl
+      : "";
+
+    return `
+      <div class="card">
+        ${imageUrl ? `<img src="${escapeHTML(imageUrl)}" style="width:120px;height:120px;object-fit:cover;">` : ""}
+        <h3>${escapeHTML(product.name)}</h3>
+        <p>Harga: RM${Number(product.price).toFixed(2)}</p>
+        <p>Stok: ${product.stock}</p>
+        <p>Status: ${product.is_active ? "Aktif" : "Tidak aktif"}</p>
+        <button onclick="editProduct('${product.id}')">Edit</button>
+        <button onclick="toggleProduct('${product.id}', ${product.is_active})">
+          ${product.is_active ? "Nyahaktifkan" : "Aktifkan"}
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+async function saveProduct() {
+  const name = document.getElementById("productName").value.trim();
+  const price = Number(document.getElementById("productPrice").value);
+  const stock = Number(document.getElementById("productStock").value);
+  const imageFile = document.getElementById("productImage").files[0];
+
+  if (!name) {
+    alert("Sila masukkan nama produk.");
+    return;
+  }
+
+  if (document.getElementById("productPrice").value === "" ||
+      !Number.isFinite(price) || price < 0) {
+    alert("Sila masukkan harga yang sah.");
+    return;
+  }
+
+  if (document.getElementById("productStock").value === "" ||
+      !Number.isInteger(stock) || stock < 0) {
+    alert("Sila masukkan stok yang sah.");
+    return;
+  }
+
+  let imagePath = null;
+
+  if (editingProductId) {
+    const { data: oldProduct, error: oldError } = await db
+      .from("tester_products")
+      .select("image_path")
+      .eq("id", editingProductId)
+      .single();
+
+    if (oldError) {
+      alert(oldError.message);
+      return;
+    }
+
+    imagePath = oldProduct.image_path;
+  }
+
+  if (imageFile) {
+    const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const newPath = `${Date.now()}-${safeName}`;
+
+    const { error: uploadError } = await db.storage
+      .from("product-images")
+      .upload(newPath, imageFile);
+
+    if (uploadError) {
+      alert("Gambar gagal dimuat naik: " + uploadError.message);
+      return;
+    }
+
+    imagePath = newPath;
+  }
+
+  const productData = {
+    name,
+    price,
+    stock,
+    image_path: imagePath,
+    updated_at: new Date().toISOString()
+  };
+
+  let result;
+
+  if (editingProductId) {
+    result = await db
+      .from("tester_products")
+      .update(productData)
+      .eq("id", editingProductId);
+  } else {
+    result = await db
+      .from("tester_products")
+      .insert(productData);
+  }
+
+  if (result.error) {
+    alert("Produk gagal disimpan: " + result.error.message);
+    return;
+  }
+
+  alert("Produk berjaya disimpan!");
+
+  editingProductId = null;
+  document.getElementById("productName").value = "";
+  document.getElementById("productPrice").value = "";
+  document.getElementById("productStock").value = "";
+  document.getElementById("productImage").value = "";
+
+  await loadProducts();
+}
+
+  async function editProduct(id) {
+  const { data, error } = await db
+    .from("tester_products")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    alert("Produk tidak dapat dibuka: " + error.message);
+    return;
+  }
+
+  editingProductId = id;
+
+  document.getElementById("productName").value = data.name;
+  document.getElementById("productPrice").value = data.price;
+  document.getElementById("productStock").value = data.stock;
+  document.getElementById("productImage").value = "";
+
+  alert("Maklumat produk dimasukkan. Sila edit dan tekan Simpan Produk.");
+}
+
+  async function toggleProduct(id, currentStatus) {
+  const newStatus = !currentStatus;
+
+  const { error } = await db
+    .from("tester_products")
+    .update({
+      is_active: newStatus,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", id);
+
+  if (error) {
+    alert("Status produk gagal diubah: " + error.message);
+    return;
+  }
+
+  alert(newStatus ? "Produk berjaya diaktifkan!" : "Produk berjaya dinyahaktifkan!");
+
+  await loadProducts();
+}
 </script>
 </body>
 </html>
