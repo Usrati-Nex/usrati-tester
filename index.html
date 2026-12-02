@@ -60,10 +60,12 @@
 </head>
 <body>
 <header>
+  <img id="websiteLogo" src="" 
+    style="display:none; width:100px; max-height:100px; object-fit:contain; margin:0 auto 10px;">
+
   <h1 id="websiteTitle">USRATI TESTER ORDERING</h1>
   <div id="websiteTagline">Reseller Ordering System</div>
 </header>
-
 <main>
   <div id="message" class="notice hidden"></div>
 
@@ -1176,6 +1178,14 @@ async function saveProduct() {
   const logoUrl = data.logo_path
     ? db.storage.from("site-assets").getPublicUrl(data.logo_path).data.publicUrl
     : "";
+    const logoElement = document.getElementById("websiteLogo");
+
+if (logoUrl) {
+  logoElement.src = logoUrl;
+  logoElement.style.display = "block";
+} else {
+  logoElement.style.display = "none";
+}
 
   const bannerUrl = data.banner_path
     ? db.storage.from("site-assets").getPublicUrl(data.banner_path).data.publicUrl
