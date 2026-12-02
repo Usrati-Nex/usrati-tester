@@ -192,7 +192,30 @@
 
       <div id="productsList"></div>
     </div>
+<div class="card">
+  <h2>Branding Website</h2>
+  <p class="muted">Ubah nama, penerangan, logo dan gambar utama website.</p>
 
+  <label>Nama Website</label>
+  <input id="siteName" type="text"
+    placeholder="Contoh: USRATI TESTER ORDERING">
+
+  <label>Tagline / Penerangan</label>
+  <input id="siteTagline" type="text"
+    placeholder="Contoh: Reseller Ordering System">
+
+  <label>Logo Website</label>
+  <input id="siteLogo" type="file"
+    accept="image/png,image/jpeg,image/webp">
+
+  <label>Gambar Banner Dashboard</label>
+  <input id="siteBanner" type="file"
+    accept="image/png,image/jpeg,image/webp">
+
+  <button onclick="saveBranding()">Simpan Branding</button>
+
+  <div id="brandingPreview"></div>
+</div>
     <div class="card">
       <h2>Akaun Reseller</h2>
       <button class="secondary" onclick="loadProfiles()">Refresh Akaun</button>
@@ -560,6 +583,7 @@ async function loadHQ() {
   await loadAllOrders();
   await loadPaymentSettings();
   await loadProducts();
+  await loadBranding();
 }
 async function saveSettings() {
   const unit_price = Number(document.getElementById("hqPrice").value);
@@ -1129,6 +1153,115 @@ async function saveProduct() {
   alert(newStatus ? "Produk berjaya diaktifkan!" : "Produk berjaya dinyahaktifkan!");
 
   await loadProducts();
+}
+
+  async function loadBranding() {
+  const { data, error } = await db
+    .from("tester_site_settings")
+    .select("*")
+    .eq("id", true)
+    .single();
+
+  if (error) {
+    console.error("Gagal load branding:", error.message);
+    return;
+  }
+
+  document.getElementById("siteName").value = data.site_name || "";
+  document.getElementById("siteTagline").value = data.tagline || "";
+
+  const logoUrl = data.logo_path
+    ? db.storage.from("site-assets").getPublicUrl(data.logo_path).data.publicUrl
+    : "";
+
+  const bannerUrl = data.banner_path
+    ? db.storage.from("site-assets").getPublicUrl(data.banner_path).data.publicUrl
+    : "";
+
+  document.getElementById("brandingPreview").innerHTML = `
+    ${logoUrl ? `<p>Logo semasa:</p><img src="${escapeHTML(logoUrl)}" style="width:100px;object-fit:contain;">` : ""}
+    ${bannerUrl ? `<p>Banner semasa:</p><img src="${escapeHTML(bannerUrl)}" style="width:100%;max-height:180px;object-fit:cover;">` : ""}
+  `;
+}
+
+  async function saveBranding() {
+  const siteName = document.getElementById("siteName").value.trim();
+  const tagline = document.getElementById("siteTagline").value.trim();
+  const logoFile = document.getElementById("siteLogo").files[0];
+  const bannerFile = document.getElementById("siteBanner").files[0];
+
+  if (!siteName) {
+    alert("Sila masukkan nama website.");
+    return;
+  }
+
+  const { data: oldData, error: readError } = await db
+    .from("tester_site_settings")
+    .select("*")
+    .eq("id", true)
+    .single();
+
+  if (readError) {
+    alert("Gagal membaca tetapan: " + readError.message);
+    return;
+  }
+
+  let logoPath = oldData.logo_path;
+  let bannerPath = oldData.banner_path;
+
+  async function uploadAsset(file, prefix) {
+    if (!file) return null;
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("Saiz gambar tidak boleh melebihi 5MB.");
+    }
+
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `${prefix}-${Date.now()}-${safeName}`;
+
+    const { error } = await db.storage
+      .from("site-assets")
+      .upload(path, file);
+
+    if (error) throw error;
+
+    return path;
+  }
+
+  try {
+    if (logoFile) {
+      logoPath = await uploadAsset(logoFile, "logo");
+    }
+
+    if (bannerFile) {
+      bannerPath = await uploadAsset(bannerFile, "banner");
+    }
+  } catch (error) {
+    alert("Gambar gagal dimuat naik: " + error.message);
+    return;
+  }
+
+  const { error } = await db
+    .from("tester_site_settings")
+    .update({
+      site_name: siteName,
+      tagline: tagline,
+      logo_path: logoPath,
+      banner_path: bannerPath,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", true);
+
+  if (error) {
+    alert("Branding gagal disimpan: " + error.message);
+    return;
+  }
+
+  document.getElementById("siteLogo").value = "";
+  document.getElementById("siteBanner").value = "";
+
+  alert("Branding website berjaya disimpan!");
+  await loadBranding();
 }
 </script>
 </body>
