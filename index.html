@@ -1162,7 +1162,7 @@ async function saveProduct() {
   await loadProducts();
 }
 
-  async function loadBranding() {
+async function loadBranding() {
   const { data, error } = await db
     .from("tester_site_settings")
     .select("*")
@@ -1174,37 +1174,46 @@ async function saveProduct() {
     return;
   }
 
+  // Paparkan nama dan tagline dalam borang
   document.getElementById("siteName").value = data.site_name || "";
   document.getElementById("siteTagline").value = data.tagline || "";
 
+  // Paparkan nama dan tagline pada header
   document.getElementById("websiteTitle").textContent = data.site_name || "";
   document.getElementById("websiteTagline").textContent = data.tagline || "";
 
+  // Dapatkan URL logo
   const logoUrl = data.logo_path
     ? db.storage.from("site-assets").getPublicUrl(data.logo_path).data.publicUrl
     : "";
-    const bannerElement = document.getElementById("websiteBanner");
-const bannerContainer = document.getElementById("websiteBannerContainer");
 
-if (bannerUrl) {
-  bannerElement.src = bannerUrl;
-  bannerContainer.style.display = "block";
-} else {
-  bannerContainer.style.display = "none";
-}
-    const logoElement = document.getElementById("websiteLogo");
-
-if (logoUrl) {
-  logoElement.src = logoUrl;
-  logoElement.style.display = "block";
-} else {
-  logoElement.style.display = "none";
-}
-
+  // Dapatkan URL banner
   const bannerUrl = data.banner_path
     ? db.storage.from("site-assets").getPublicUrl(data.banner_path).data.publicUrl
     : "";
 
+  // Paparkan logo
+  const logoElement = document.getElementById("websiteLogo");
+
+  if (logoUrl) {
+    logoElement.src = logoUrl;
+    logoElement.style.display = "block";
+  } else {
+    logoElement.style.display = "none";
+  }
+
+  // Paparkan banner
+  const bannerElement = document.getElementById("websiteBanner");
+  const bannerContainer = document.getElementById("websiteBannerContainer");
+
+  if (bannerUrl) {
+    bannerElement.src = bannerUrl;
+    bannerContainer.style.display = "block";
+  } else {
+    bannerContainer.style.display = "none";
+  }
+
+  // Paparkan preview dalam Dashboard HQ
   document.getElementById("brandingPreview").innerHTML = `
     ${logoUrl ? `<p>Logo semasa:</p><img src="${escapeHTML(logoUrl)}" style="width:100px;object-fit:contain;">` : ""}
     ${bannerUrl ? `<p>Banner semasa:</p><img src="${escapeHTML(bannerUrl)}" style="width:100%;max-height:180px;object-fit:cover;">` : ""}
