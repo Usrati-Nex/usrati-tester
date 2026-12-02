@@ -66,6 +66,11 @@
   <h1 id="websiteTitle">USRATI TESTER ORDERING</h1>
   <div id="websiteTagline">Reseller Ordering System</div>
 </header>
+  <div id="websiteBannerContainer" style="display:none;">
+  <img id="websiteBanner"
+    src=""
+    style="width:100%; max-height:250px; object-fit:cover; display:block;">
+</div>
 <main>
   <div id="message" class="notice hidden"></div>
 
@@ -1178,6 +1183,15 @@ async function saveProduct() {
   const logoUrl = data.logo_path
     ? db.storage.from("site-assets").getPublicUrl(data.logo_path).data.publicUrl
     : "";
+    const bannerElement = document.getElementById("websiteBanner");
+const bannerContainer = document.getElementById("websiteBannerContainer");
+
+if (bannerUrl) {
+  bannerElement.src = bannerUrl;
+  bannerContainer.style.display = "block";
+} else {
+  bannerContainer.style.display = "none";
+}
     const logoElement = document.getElementById("websiteLogo");
 
 if (logoUrl) {
