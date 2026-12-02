@@ -173,6 +173,27 @@
     </div>
 
     <div class="card">
+      <h2>Pengurusan Produk</h2>
+      <p class="muted">Tambah produk, edit nama, harga, stok dan gambar produk.</p>
+
+      <label>Nama Produk</label>
+      <input id="productName" type="text" placeholder="Contoh: Tester Usrati">
+
+      <label>Harga Produk (RM)</label>
+      <input id="productPrice" type="number" step="0.01" min="0">
+
+      <label>Stok Produk</label>
+      <input id="productStock" type="number" min="0">
+
+      <label>Gambar Produk</label>
+      <input id="productImage" type="file" accept="image/png,image/jpeg,image/webp">
+
+      <button onclick="saveProduct()">Simpan Produk</button>
+
+      <div id="productsList"></div>
+    </div>
+
+    <div class="card">
       <h2>Akaun Reseller</h2>
       <button class="secondary" onclick="loadProfiles()">Refresh Akaun</button>
       <div id="profilesList"></div>
