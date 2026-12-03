@@ -13,10 +13,29 @@
       background: #f5f6f8; color: #252525;
     }
     header {
-      background: #563b75; color: white;
-      padding: 22px 16px; text-align: center;
-    }
-    header h1 { margin: 0 0 6px; font-size: 23px; }
+  background-color: #563b75;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: white;
+  text-align: center;
+  padding: 35px 20px;
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-shadow: 1px 1px 5px rgba(0,0,0,0.8);
+}
+
+header h1 {
+  margin: 10px 0;
+  font-size: 23px;
+}
+
+header div {
+  margin-top: 5px;
+}
     main { max-width: 650px; margin: 25px auto; padding: 0 15px; }
     .card {
       background: white; padding: 22px; border-radius: 12px;
@@ -59,8 +78,8 @@
   </style>
 </head>
 <body>
-<header>
-  <img id="websiteLogo" src="" 
+<header id="websiteHeader">
+  <img id="websiteLogo" src=""
     style="display:none; width:100px; max-height:100px; object-fit:contain; margin:0 auto 10px;">
 
   <h1 id="websiteTitle">USRATI TESTER ORDERING</h1>
@@ -1202,16 +1221,19 @@ async function loadBranding() {
     logoElement.style.display = "none";
   }
 
-  // Paparkan banner
-  const bannerElement = document.getElementById("websiteBanner");
-  const bannerContainer = document.getElementById("websiteBannerContainer");
+ // Jadikan gambar banner sebagai background header
+const websiteHeader = document.getElementById("websiteHeader");
 
-  if (bannerUrl) {
-    bannerElement.src = bannerUrl;
-    bannerContainer.style.display = "block";
-  } else {
-    bannerContainer.style.display = "none";
-  }
+if (bannerUrl) {
+  websiteHeader.style.backgroundImage = `url("${bannerUrl}")`;
+  websiteHeader.style.backgroundSize = "cover";
+  websiteHeader.style.backgroundPosition = "center";
+  websiteHeader.style.backgroundRepeat = "no-repeat";
+  websiteHeader.style.minHeight = "250px";
+} else {
+  websiteHeader.style.backgroundImage = "none";
+  websiteHeader.style.minHeight = "auto";
+}
 
   // Paparkan preview dalam Dashboard HQ
   document.getElementById("brandingPreview").innerHTML = `
