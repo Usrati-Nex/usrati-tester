@@ -528,13 +528,15 @@ async function loadMyOrders() {
             </label>
           </p>
 
-          <input type="file"
-            id="proof-${o.id}"
-            accept="image/jpeg,image/png,application/pdf">
+         <input type="file"
+  id="proof-${o.id}"
+  accept="image/*,.pdf"
+  style="display:block; width:100%; margin:10px 0;">
 
-          <button onclick="uploadPaymentProof('${o.id}')">
-            Hantar Bukti Pembayaran
-          </button>
+<button type="button"
+  onclick="uploadPaymentProof('${o.id}')">
+  Hantar Bukti Pembayaran
+</button>
         ` : ""}
 
         ${o.tracking_number ? `
