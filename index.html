@@ -528,10 +528,15 @@ async function loadMyOrders() {
             </label>
           </p>
 
-         <input type="file"
+<input type="file"
   id="proof-${o.id}"
   accept="image/*,.pdf"
+  onchange="showSelectedFile('${o.id}')"
   style="display:block; width:100%; margin:10px 0;">
+
+<p id="selected-${o.id}" style="font-size:13px;color:green;">
+  Belum pilih fail.
+</p>
 
 <button type="button"
   onclick="uploadPaymentProof('${o.id}')">
@@ -553,6 +558,16 @@ async function loadMyOrders() {
   }).join("");
 }
 
+  function showSelectedFile(orderId) {
+  const input = document.getElementById("proof-" + orderId);
+  const display = document.getElementById("selected-" + orderId);
+
+  if (input.files && input.files.length > 0) {
+    display.textContent = "Fail dipilih: " + input.files[0].name;
+  } else {
+    display.textContent = "Tiada fail dipilih.";
+  }
+}
   async function uploadPaymentProof(orderId) {
   const input = document.getElementById("proof-" + orderId);
   const file = input.files[0];
