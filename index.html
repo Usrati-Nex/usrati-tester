@@ -505,7 +505,7 @@ async function loadMyOrders() {
     const needsPayment =
       ["awaiting_payment", "rejected"].includes(o.payment_status)
       && o.order_status !== "cancelled";
-
+const selectedFile = window.selectedPaymentFiles?.[o.id];
     return `
       <div class="order">
         <p><strong>Pesanan #${o.order_number}</strong></p>
@@ -535,7 +535,9 @@ async function loadMyOrders() {
   style="display:block; width:100%; margin:10px 0;">
 
 <p id="selected-${o.id}" style="font-size:14px;color:green;font-weight:bold;">
-  Sila pilih bukti pembayaran.
+  ${selectedFile
+    ? "Fail dipilih: " + selectedFile.name
+    : "Sila pilih bukti pembayaran."}
 </p>
 
 <button type="button"
