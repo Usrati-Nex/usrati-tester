@@ -1029,6 +1029,13 @@ db.auth.onAuthStateChange((event) => {
   }
 });
 checkSession();
+window.addEventListener("pageshow", function(event) {
+  console.log("PAGE SHOW:", event.persisted);
+});
+
+window.addEventListener("pagehide", function() {
+  console.log("PAGE HIDE");
+});
 async function loadProducts() {
   const box = document.getElementById("productsList");
 
