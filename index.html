@@ -1030,11 +1030,17 @@ db.auth.onAuthStateChange((event) => {
 });
 checkSession();
 window.addEventListener("pageshow", function(event) {
-  console.log("PAGE SHOW:", event.persisted);
+  document.body.insertAdjacentHTML(
+    "afterbegin",
+    '<p style="background:yellow;color:black;padding:10px;">PAGE SHOW</p>'
+  );
 });
 
 window.addEventListener("pagehide", function() {
-  console.log("PAGE HIDE");
+  document.body.insertAdjacentHTML(
+    "afterbegin",
+    '<p style="background:red;color:white;padding:10px;">PAGE HIDE</p>'
+  );
 });
 async function loadProducts() {
   const box = document.getElementById("productsList");
