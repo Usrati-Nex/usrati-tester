@@ -534,8 +534,8 @@ async function loadMyOrders() {
   onchange="showSelectedFile('${o.id}')"
   style="display:block; width:100%; margin:10px 0;">
 
-<p id="selected-${o.id}" style="font-size:13px;color:green;">
-  Belum pilih fail.
+<p id="selected-${o.id}" style="font-size:14px;color:green;font-weight:bold;">
+  Sila pilih bukti pembayaran.
 </p>
 
 <button type="button"
@@ -614,8 +614,11 @@ const file =
     return;
   }
 
-  showMessage(data, "success");
-  await loadMyOrders();
+  delete window.selectedPaymentFiles[orderId];
+
+showMessage("Bukti pembayaran berjaya dihantar! HQ akan menyemak pembayaran anda.", "success");
+
+await loadMyOrders();
 }
 async function loadHQ() {
   const [s, i] = await Promise.all([
