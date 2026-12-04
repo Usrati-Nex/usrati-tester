@@ -1019,8 +1019,14 @@ if (!savedRow) {
   showMessage("Tetapan pembayaran berjaya disimpan.", "success");
 }
 
-db.auth.onAuthStateChange(() => {
-  setTimeout(() => checkSession(), 0);
+db.auth.onAuthStateChange((event) => {
+  if (
+    event === "SIGNED_IN" ||
+    event === "SIGNED_OUT" ||
+    event === "USER_UPDATED"
+  ) {
+    setTimeout(() => checkSession(), 0);
+  }
 });
 checkSession();
 async function loadProducts() {
