@@ -562,10 +562,10 @@ async function loadMyOrders() {
   const input = document.getElementById("proof-" + orderId);
   const display = document.getElementById("selected-" + orderId);
 
-  console.log("FILE SELECTED:", input.files.length);
-  console.trace("SHOW SELECTED FILE");
-
   if (input.files && input.files.length > 0) {
+    window.selectedPaymentFiles = window.selectedPaymentFiles || {};
+    window.selectedPaymentFiles[orderId] = input.files[0];
+
     display.textContent = "Fail dipilih: " + input.files[0].name;
   } else {
     display.textContent = "Tiada fail dipilih.";
