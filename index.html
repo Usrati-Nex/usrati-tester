@@ -866,8 +866,11 @@ async function cancelOrder(id) {
   if (!confirm("Batalkan pesanan ini dan pulangkan stok?")) return;
   const {data, error} = await db.rpc("cancel_tester_order", {p_order_id:id});
   if (error) return showMessage(error.message, "error");
-  showMessage(data, "success");
-  await loadAllOrders();
+  delete window.selectedPaymentFiles[orderId];
+
+showMessage("Bukti pembayaran berjaya dihantar! HQ akan menyemak pembayaran anda.", "success");
+
+await loadMyOrders();
   await loadHQ();
 }
 
