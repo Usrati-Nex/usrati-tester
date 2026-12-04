@@ -565,11 +565,12 @@ async function loadMyOrders() {
   const display = document.getElementById("selected-" + orderId);
   alert("Display wujud: " + (display !== null));
 
-  if (input.files && input.files.length > 0) {
-    display.textContent = "Fail dipilih: " + input.files[0].name;
-  } else {
-    display.textContent = "Tiada fail dipilih.";
-  }
+ if (input.files && input.files.length > 0) {
+  display.textContent = "Fail dipilih: " + input.files[0].name;
+  alert("Teks paparan: " + display.textContent);
+} else {
+  display.textContent = "Tiada fail dipilih.";
+}
 }
   async function uploadPaymentProof(orderId) {
   const input = document.getElementById("proof-" + orderId);
