@@ -558,19 +558,18 @@ async function loadMyOrders() {
   }).join("");
 }
 
-  function showSelectedFile(orderId) {
-  alert("Fungsi pilih fail dipanggil!");
+ function showSelectedFile(orderId) {
   const input = document.getElementById("proof-" + orderId);
-  alert("Jumlah fail: " + input.files.length);
   const display = document.getElementById("selected-" + orderId);
-  alert("Display wujud: " + (display !== null));
 
- if (input.files && input.files.length > 0) {
-  display.textContent = "Fail dipilih: " + input.files[0].name;
-  alert("Teks paparan: " + display.textContent);
-} else {
-  display.textContent = "Tiada fail dipilih.";
-}
+  console.log("FILE SELECTED:", input.files.length);
+  console.trace("SHOW SELECTED FILE");
+
+  if (input.files && input.files.length > 0) {
+    display.textContent = "Fail dipilih: " + input.files[0].name;
+  } else {
+    display.textContent = "Tiada fail dipilih.";
+  }
 }
   async function uploadPaymentProof(orderId) {
   const input = document.getElementById("proof-" + orderId);
