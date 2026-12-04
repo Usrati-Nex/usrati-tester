@@ -561,6 +561,7 @@ async function loadMyOrders() {
   function showSelectedFile(orderId) {
   alert("Fungsi pilih fail dipanggil!");
   const input = document.getElementById("proof-" + orderId);
+  alert("Jumlah fail: " + input.files.length);
   const display = document.getElementById("selected-" + orderId);
 
   if (input.files && input.files.length > 0) {
