@@ -573,7 +573,10 @@ async function loadMyOrders() {
 }
   async function uploadPaymentProof(orderId) {
   const input = document.getElementById("proof-" + orderId);
-  const file = input.files[0];
+
+const file =
+  (window.selectedPaymentFiles && window.selectedPaymentFiles[orderId])
+  || (input && input.files[0]);
 
   if (!file) {
     showMessage("Sila pilih bukti pembayaran dahulu.", "error");
