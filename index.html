@@ -563,6 +563,7 @@ async function loadMyOrders() {
   const input = document.getElementById("proof-" + orderId);
   alert("Jumlah fail: " + input.files.length);
   const display = document.getElementById("selected-" + orderId);
+  alert("Display wujud: " + (display !== null));
 
   if (input.files && input.files.length > 0) {
     display.textContent = "Fail dipilih: " + input.files[0].name;
