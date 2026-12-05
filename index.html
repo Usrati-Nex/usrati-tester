@@ -834,7 +834,76 @@ Terima kasih kerana membeli dengan Usrati.
       `
       : "";
 
-    return `
+    const states = [
+  "Johor", "Kedah", "Kelantan", "Melaka",
+  "Negeri Sembilan", "Pahang", "Perak", "Perlis",
+  "Pulau Pinang", "Sabah", "Sarawak", "Selangor",
+  "Terengganu", "W.P. Kuala Lumpur",
+  "W.P. Putrajaya", "W.P. Labuan"
+];
+
+const stateOptions = states.map(state => `
+  <option value="${state}"
+    ${o.state === state ? "selected" : ""}>
+    ${state}
+  </option>
+`).join("");
+
+   const canEditQuantity =
+  o.order_status === "pending" &&
+  ["awaiting_payment", "submitted"].includes(o.payment_status);
+  const canEditState = o.payment_status !== "verified";
+
+const canEditOrder =
+  !["shipped", "delivered", "cancelled"].includes(o.order_status);
+
+const editPanel = canEditOrder ? `
+  <div class="edit-order-panel">
+    <button type="button"
+      onclick="toggleEditOrder('${o.id}')">
+      Edit Pesanan
+    </button>
+
+    <div id="editOrder-${o.id}" class="hidden">
+      <h4>Edit Maklumat Pesanan</h4>
+
+      <label>Nama Penerima</label>
+      <input id="editName-${o.id}"
+        value="${escapeHTML(o.recipient_name)}">
+
+      <label>Telefon</label>
+      <input id="editPhone-${o.id}"
+        value="${escapeHTML(o.phone)}">
+
+      <label>Alamat</label>
+      <textarea id="editAddress-${o.id}">${escapeHTML(o.delivery_address)}</textarea>
+
+      <label>Negeri</label>
+     <select id="editState-${o.id}" ${canEditState ? "" : "disabled"}>
+  ${stateOptions}
+</select>
+
+${!canEditState ? `<p>Negeri tidak boleh diubah selepas pembayaran disahkan.</p>` : ""}
+      <label>Kuantiti</label>
+      <input id="editQty-${o.id}"
+        type="number"
+        min="1"
+        value="${o.quantity}"
+        ${canEditQuantity ? "" : "disabled"}>
+
+      ${!canEditQuantity
+        ? `<p>Kuantiti tidak boleh diubah kerana pesanan bukan dalam status pending.</p>`
+        : ""}
+
+      <button type="button"
+        onclick="saveEditedOrder('${o.id}')">
+        Simpan Perubahan
+      </button>
+    </div>
+  </div>
+` : "";
+
+return `
       <div class="order">
         <p><strong>Pesanan #${o.order_number}</strong></p>
         <p>Penerima: ${escapeHTML(o.recipient_name)}</p>
@@ -847,10 +916,11 @@ Terima kasih kerana membeli dengan Usrati.
         <p>Status pembayaran: ${escapeHTML(o.payment_status)}</p>
         <p>Tarikh: ${new Date(o.created_at).toLocaleString("ms-MY")}</p>
 
-        ${proofLink}
-        ${reviewButtons}
-        ${shipmentPanel}
-        ${whatsappButton}
+${proofLink}
+${reviewButtons}
+${shipmentPanel}
+${whatsappButton}
+${editPanel}
 
         ${o.tracking_number ? `
           <p>Tracking: ${escapeHTML(o.courier || "")} - ${escapeHTML(o.tracking_number)}</p>
@@ -875,19 +945,73 @@ Terima kasih kerana membeli dengan Usrati.
 
   box.innerHTML = orderHTML.join("");
 }
+  
+function toggleEditOrder(orderId) {
+  const panel = document.getElementById("editOrder-" + orderId);
 
-async function cancelOrder(id) {
-  if (!confirm("Batalkan pesanan ini dan pulangkan stok?")) return;
-  const {data, error} = await db.rpc("cancel_tester_order", {p_order_id:id});
-  if (error) return showMessage(error.message, "error");
-  delete window.selectedPaymentFiles[orderId];
+  if (panel) {
+    panel.classList.toggle("hidden");
+  }
+}
 
-showMessage("Bukti pembayaran berjaya dihantar! HQ akan menyemak pembayaran anda.", "success");
+async function saveEditedOrder(orderId) {
+  const recipientName = document.getElementById("editName-" + orderId).value.trim();
+  const phone = document.getElementById("editPhone-" + orderId).value.trim();
+  const address = document.getElementById("editAddress-" + orderId).value.trim();
+  const state = document.getElementById("editState-" + orderId).value;
+  const quantity = Number(document.getElementById("editQty-" + orderId).value);
 
-await loadMyOrders();
+  if (!recipientName || !phone || !address || !state) {
+    showMessage("Sila lengkapkan semua maklumat penerima.", "error");
+    return;
+  }
+
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    showMessage("Kuantiti mestilah sekurang-kurangnya 1.", "error");
+    return;
+  }
+
+  if (!confirm("Simpan perubahan maklumat pesanan ini?")) return;
+
+  const { data, error } = await db.rpc("hq_edit_tester_order", {
+    p_order_id: orderId,
+    p_recipient_name: recipientName,
+    p_phone: phone,
+    p_delivery_address: address,
+    p_state: state,
+    p_quantity: quantity
+  });
+
+  if (error) {
+    showMessage(error.message, "error");
+    return;
+  }
+
+  showMessage(data || "Pesanan berjaya dikemaskini.", "success");
+
   await loadHQ();
 }
 
+
+async function cancelOrder(id) {
+  if (!confirm("Batalkan pesanan ini dan pulangkan stok?")) return;
+
+  const {data, error} = await db.rpc("cancel_tester_order", {
+    p_order_id: id
+  });
+
+  if (error) {
+    showMessage(error.message, "error");
+    return;
+  }
+
+  showMessage(
+    data || "Pesanan berjaya dibatalkan dan stok telah dikemas kini.",
+    "success"
+  );
+
+  await loadHQ();
+}
 
 async function saveShipment(orderId) {
   const status = document.getElementById("shipStatus-" + orderId).value;
@@ -1055,19 +1179,7 @@ db.auth.onAuthStateChange((event) => {
   }
 });
 checkSession();
-window.addEventListener("pageshow", function(event) {
-  document.body.insertAdjacentHTML(
-    "afterbegin",
-    '<p style="background:yellow;color:black;padding:10px;">PAGE SHOW</p>'
-  );
-});
 
-window.addEventListener("pagehide", function() {
-  document.body.insertAdjacentHTML(
-    "afterbegin",
-    '<p style="background:red;color:white;padding:10px;">PAGE HIDE</p>'
-  );
-});
 async function loadProducts() {
   const box = document.getElementById("productsList");
 
