@@ -532,7 +532,19 @@ const selectedFile = window.selectedPaymentFiles?.[o.id];
   id="proof-${o.id}"
   accept="image/*,.pdf"
   onchange="showSelectedFile('${o.id}')"
-  style="display:block; width:100%; margin:10px 0;">
+  style="position:absolute; width:1px; height:1px; opacity:0;">
+
+<label for="proof-${o.id}"
+  style="display:inline-block;
+  background:#563b75;
+  color:white;
+  padding:12px 22px;
+  border-radius:8px;
+  cursor:pointer;
+  margin:10px 0;
+  font-weight:bold;">
+  PILIH FAIL
+</label>
 
 <p id="selected-${o.id}" style="font-size:14px;color:green;font-weight:bold;">
   ${selectedFile
