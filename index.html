@@ -385,6 +385,7 @@ async function checkSession() {
     await loadSettings();
     await loadMyOrders();
     calculate();
+    startStockAutoRefresh();
   } else if (profile.approval_status === "rejected") {
     document.getElementById("rejectedSection").classList.remove("hidden");
   } else {
@@ -402,6 +403,38 @@ async function loadSettings() {
   }
   settings = s.data;
   inventory = i.data;
+}
+  let stockRefreshTimer = null;
+
+function startStockAutoRefresh() {
+  // Elakkan timer berganda
+  if (stockRefreshTimer) {
+    clearInterval(stockRefreshTimer);
+  }
+
+  stockRefreshTimer = setInterval(async () => {
+    if (!currentUser || !inventory) return;
+
+    const {data, error} = await db
+      .from("tester_inventory")
+      .select("*")
+      .eq("id", true)
+      .single();
+
+    if (error || !data) return;
+
+    inventory = data;
+
+    // Kemas kini paparan stok dan jumlah
+    calculate();
+  }, 10000);
+}
+
+function stopStockAutoRefresh() {
+  if (stockRefreshTimer) {
+    clearInterval(stockRefreshTimer);
+    stockRefreshTimer = null;
+  }
 }
 function calculate() {
   if (!settings) return;
