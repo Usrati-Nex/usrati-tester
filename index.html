@@ -75,6 +75,83 @@ header div {
     @media(max-width:450px) {
       .row { flex-direction: column; gap: 0; }
     }
+    
+/* HQ SIDEBAR LAYOUT */
+.dashboard-layout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.dashboard-sidebar {
+  width: 230px;
+  min-width: 230px;
+  background: #563b75;
+  padding: 18px 12px;
+  border-radius: 12px;
+  color: white;
+  position: sticky;
+  top: 15px;
+}
+
+.dashboard-sidebar h3 {
+  margin: 0 0 18px;
+  padding: 0 8px;
+}
+
+.dashboard-sidebar button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: white;
+  margin-bottom: 7px;
+}
+
+.dashboard-sidebar button.active,
+.dashboard-sidebar button:hover {
+  background: #755b91;
+}
+
+.dashboard-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.hq-page {
+  display: none;
+}
+
+.hq-page.active {
+  display: block;
+}
+
+.mobile-menu-btn {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .dashboard-layout {
+    display: block;
+  }
+
+  .dashboard-sidebar {
+    display: none;
+    position: static;
+    width: 100%;
+    margin-bottom: 15px;
+  }
+
+  .dashboard-sidebar.open {
+    display: block;
+  }
+
+  .mobile-menu-btn {
+    display: inline-block;
+    width: auto;
+    margin-bottom: 12px;
+  }
+}
+
   </style>
 </head>
 <body>
@@ -186,116 +263,178 @@ header div {
     </div>
   </section>
 
-  <section id="hqSection" class="hidden">
-    <div class="card">
-      <div class="row" style="align-items:center">
-        <h2 style="flex:1">HQ Dashboard</h2>
-        <button class="secondary" style="width:auto" onclick="logout()">Logout</button>
+
+<section id="hqSection" class="hidden">
+
+  <button class="mobile-menu-btn secondary" onclick="toggleHQSidebar()">
+    ☰ Menu HQ
+  </button>
+
+  <div class="dashboard-layout">
+
+    <aside id="hqSidebar" class="dashboard-sidebar">
+      <h3>USRATI HQ</h3>
+
+      <button class="active" onclick="showHQPage('hqHome', this)">
+        🏠 Dashboard
+      </button>
+
+      <button onclick="showHQPage('hqProducts', this)">
+        📦 Produk & Stok
+      </button>
+
+      <button onclick="showHQPage('hqProfiles', this)">
+        👥 Akaun Reseller
+      </button>
+
+      <button onclick="showHQPage('hqOrders', this)">
+        🧾 Semua Pesanan
+      </button>
+
+      <button onclick="showHQPage('hqPayments', this)">
+        💳 Pembayaran
+      </button>
+
+      <button onclick="logout()">
+        ↪ Logout
+      </button>
+    </aside>
+
+    <div class="dashboard-content">
+
+      <!-- DASHBOARD -->
+      <div id="hqHome" class="hq-page active">
+        <div class="card">
+          <h2>HQ Dashboard</h2>
+          <p class="muted">
+            Selamat datang ke sistem pengurusan Usrati Tester Ordering.
+          </p>
+          <p>Pilih menu di sebelah kiri untuk menguruskan sistem.</p>
+        </div>
       </div>
-      <p class="muted">Pengurusan akaun, harga, stok dan pesanan tester.</p>
+
+      <!-- PRODUK DAN STOK -->
+      <div id="hqProducts" class="hq-page">
+
+        <div class="card">
+          <h2>Tetapan Harga dan Postage</h2>
+
+          <label>Harga tester (RM)</label>
+          <input id="hqPrice" type="number" step="0.01">
+
+          <label>Postage SM (RM bagi 1–5 balang)</label>
+          <input id="hqSM" type="number" step="0.01">
+
+          <label>Postage SS (RM bagi 1–5 balang)</label>
+          <input id="hqSS" type="number" step="0.01">
+
+          <label>Stok semasa (balang)</label>
+          <input id="hqStock" type="number" min="0">
+
+          <button onclick="saveSettings()">Simpan Harga dan Stok</button>
+        </div>
+
+        <div class="card">
+          <h2>Pengurusan Produk</h2>
+          <p class="muted">Tambah produk, edit nama, harga, stok dan gambar produk.</p>
+
+          <label>Nama Produk</label>
+          <input id="productName" type="text" placeholder="Contoh: Tester Usrati">
+
+          <label>Harga Produk (RM)</label>
+          <input id="productPrice" type="number" step="0.01" min="0">
+
+          <label>Stok Produk</label>
+          <input id="productStock" type="number" min="0">
+
+          <label>Gambar Produk</label>
+          <input id="productImage" type="file" accept="image/png,image/jpeg,image/webp">
+
+          <button onclick="saveProduct()">Simpan Produk</button>
+
+          <div id="productsList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Branding Website</h2>
+          <p class="muted">Ubah nama, penerangan, logo dan gambar utama website.</p>
+
+          <label>Nama Website</label>
+          <input id="siteName" type="text" placeholder="Contoh: USRATI TESTER ORDERING">
+
+          <label>Tagline / Penerangan</label>
+          <input id="siteTagline" type="text" placeholder="Contoh: Reseller Ordering System">
+
+          <label>Logo Website</label>
+          <input id="siteLogo" type="file" accept="image/png,image/jpeg,image/webp">
+
+          <label>Gambar Banner Dashboard</label>
+          <input id="siteBanner" type="file" accept="image/png,image/jpeg,image/webp">
+
+          <button onclick="saveBranding()">Simpan Branding</button>
+
+          <div id="brandingPreview"></div>
+        </div>
+
+      </div>
+
+      <!-- AKAUN RESELLER -->
+      <div id="hqProfiles" class="hq-page">
+        <div class="card">
+          <h2>Akaun Reseller</h2>
+          <button class="secondary" onclick="loadProfiles()">Refresh Akaun</button>
+          <div id="profilesList"></div>
+        </div>
+      </div>
+
+      <!-- SEMUA PESANAN -->
+      <div id="hqOrders" class="hq-page">
+        <div class="card">
+          <h2>Semua Pesanan</h2>
+          <button class="secondary" onclick="loadAllOrders()">Refresh Pesanan</button>
+          <div id="allOrders"></div>
+        </div>
+      </div>
+
+      <!-- PEMBAYARAN -->
+      <div id="hqPayments" class="hq-page">
+        <div class="card">
+          <h2>Tetapan Pembayaran</h2>
+
+          <label>Nama Bank</label>
+          <input id="payBankName" placeholder="Contoh: Maybank">
+
+          <label>Nama Pemilik Akaun</label>
+          <input id="payAccountName" placeholder="Nama pemilik akaun">
+
+          <label>Nombor Akaun</label>
+          <input id="payAccountNumber" placeholder="Nombor akaun bank">
+
+          <label>Kaedah Pembayaran</label>
+
+          <label>
+            <input type="checkbox" id="payBankEnabled" checked>
+            Bank Transfer
+          </label>
+
+          <label>
+            <input type="checkbox" id="payDuitNowEnabled" checked>
+            DuitNow QR
+          </label>
+
+          <label>QR DuitNow</label>
+          <input id="payQrFile" type="file" accept="image/png,image/jpeg">
+
+          <label>Arahan Pembayaran</label>
+          <textarea id="payInstruction" placeholder="Masukkan arahan pembayaran"></textarea>
+
+          <button onclick="savePaymentSettings()">Simpan Tetapan Pembayaran</button>
+        </div>
+      </div>
+
     </div>
-
-    <div class="card">
-      <h2>Tetapan Harga dan Postage</h2>
-      <label>Harga tester (RM)</label>
-      <input id="hqPrice" type="number" step="0.01">
-      <label>Postage SM (RM bagi 1–5 balang)</label>
-      <input id="hqSM" type="number" step="0.01">
-      <label>Postage SS (RM bagi 1–5 balang)</label>
-      <input id="hqSS" type="number" step="0.01">
-      <label>Stok semasa (balang)</label>
-      <input id="hqStock" type="number" min="0">
-      <button onclick="saveSettings()">Simpan Harga dan Stok</button>
-    </div>
-
-    <div class="card">
-      <h2>Pengurusan Produk</h2>
-      <p class="muted">Tambah produk, edit nama, harga, stok dan gambar produk.</p>
-
-      <label>Nama Produk</label>
-      <input id="productName" type="text" placeholder="Contoh: Tester Usrati">
-
-      <label>Harga Produk (RM)</label>
-      <input id="productPrice" type="number" step="0.01" min="0">
-
-      <label>Stok Produk</label>
-      <input id="productStock" type="number" min="0">
-
-      <label>Gambar Produk</label>
-      <input id="productImage" type="file" accept="image/png,image/jpeg,image/webp">
-
-      <button onclick="saveProduct()">Simpan Produk</button>
-
-      <div id="productsList"></div>
-    </div>
-<div class="card">
-  <h2>Branding Website</h2>
-  <p class="muted">Ubah nama, penerangan, logo dan gambar utama website.</p>
-
-  <label>Nama Website</label>
-  <input id="siteName" type="text"
-    placeholder="Contoh: USRATI TESTER ORDERING">
-
-  <label>Tagline / Penerangan</label>
-  <input id="siteTagline" type="text"
-    placeholder="Contoh: Reseller Ordering System">
-
-  <label>Logo Website</label>
-  <input id="siteLogo" type="file"
-    accept="image/png,image/jpeg,image/webp">
-
-  <label>Gambar Banner Dashboard</label>
-  <input id="siteBanner" type="file"
-    accept="image/png,image/jpeg,image/webp">
-
-  <button onclick="saveBranding()">Simpan Branding</button>
-
-  <div id="brandingPreview"></div>
-</div>
-    <div class="card">
-      <h2>Akaun Reseller</h2>
-      <button class="secondary" onclick="loadProfiles()">Refresh Akaun</button>
-      <div id="profilesList"></div>
-    </div>
-
-    <div class="card">
-      <h2>Semua Pesanan</h2>
-      <button class="secondary" onclick="loadAllOrders()">Refresh Pesanan</button>
-      <div id="allOrders"></div>
-    </div>
-    <div class="card">
-  <h2>Tetapan Pembayaran</h2>
-
-  <label>Nama Bank</label>
-  <input id="payBankName" placeholder="Contoh: Maybank">
-
-  <label>Nama Pemilik Akaun</label>
-  <input id="payAccountName" placeholder="Nama pemilik akaun">
-
-  <label>Nombor Akaun</label>
-  <input id="payAccountNumber" placeholder="Nombor akaun bank">
-
- <label>Kaedah Pembayaran</label>
-
-<label>
-  <input type="checkbox" id="payBankEnabled" checked>
-  Bank Transfer
-</label>
-
-<label>
-  <input type="checkbox" id="payDuitNowEnabled" checked>
-  DuitNow QR
-</label>
-
-  <label>QR DuitNow</label>
-  <input id="payQrFile" type="file" accept="image/png,image/jpeg">
-
-  <label>Arahan Pembayaran</label>
-  <textarea id="payInstruction" placeholder="Masukkan arahan pembayaran"></textarea>
-
-  <button onclick="savePaymentSettings()">Simpan Tetapan Pembayaran</button>
-</div>
-  </section>
+  </div>
+</section>
 </main>
 
 <script>
@@ -353,6 +492,31 @@ async function register() {
   showMessage("Pendaftaran berjaya. Akaun anda menunggu kelulusan HQ.", "success");
   await checkSession();
 }
+
+function toggleHQSidebar() {
+  document.getElementById("hqSidebar").classList.toggle("open");
+}
+
+function showHQPage(pageId, button) {
+  // Sembunyikan semua halaman HQ
+  document.querySelectorAll("#hqSection .hq-page").forEach(page => {
+    page.classList.remove("active");
+  });
+
+  // Paparkan halaman yang dipilih
+  document.getElementById(pageId).classList.add("active");
+
+  // Kemaskini menu aktif
+  document.querySelectorAll("#hqSidebar button").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  button.classList.add("active");
+
+  // Tutup sidebar selepas pilih menu di telefon
+  document.getElementById("hqSidebar").classList.remove("open");
+}
+
 async function logout() {
   await db.auth.signOut();
   currentUser = null;
