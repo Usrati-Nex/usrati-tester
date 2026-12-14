@@ -129,6 +129,13 @@ header div {
 .hq-page.active {
   display: block;
 }
+.reseller-page {
+  display: none;
+}
+
+.reseller-page.active {
+  display: block;
+}
 
 .mobile-menu-btn {
   display: none;
@@ -211,62 +218,137 @@ header div {
     <button class="secondary" onclick="logout()">Logout</button>
   </section>
 
-  <section id="resellerSection" class="hidden">
-    <div class="card">
-      <div class="row" style="align-items:center">
-        <div style="flex:1">
-          <h2>Tempahan Tester</h2>
-          <div class="muted" id="resellerWelcome"></div>
-        </div>
-        <button class="secondary" style="width:auto" onclick="logout()">Logout</button>
-      </div>
-      <div class="notice">
-        Harga tester: <strong>RM9 sebalang</strong><br>
-        Postage SM: RM7 bagi setiap 1–5 balang<br>
-        Postage SS: RM11 bagi setiap 1–5 balang
-      </div>
-      <label>Nama penerima</label>
-      <input id="recipient" placeholder="Nama penerima">
-      <label>Nombor telefon</label>
-      <input id="phone" placeholder="Nombor telefon">
-      <label>Alamat penghantaran</label>
-      <textarea id="address" placeholder="Alamat lengkap"></textarea>
-      <label>Negeri</label>
-      <select id="state">
-        <option value="">Pilih negeri</option>
-        <option>Johor</option><option>Kedah</option>
-        <option>Kelantan</option><option>Melaka</option>
-        <option>Negeri Sembilan</option><option>Pahang</option>
-        <option>Perak</option><option>Perlis</option>
-        <option>Pulau Pinang</option><option>Sabah</option>
-        <option>Sarawak</option><option>Selangor</option>
-        <option>Terengganu</option><option>W.P. Kuala Lumpur</option>
-        <option>W.P. Putrajaya</option><option>W.P. Labuan</option>
-      </select>
-            <label for="postalCode">Poskod *</label>
-      <input
-        type="text"
-        id="postalCode"
-        placeholder="Contoh: 43000"
-        maxlength="5"
-        inputmode="numeric"
-        pattern="[0-9]{5}"
-        required
-      >
-      <label>Kuantiti (balang)</label>
-      <input id="quantity" type="number" min="1" value="1" oninput="calculate()">
-      <div class="notice" id="calculation">
-        Jumlah harga akan dipaparkan di sini.
-      </div>
-      <button id="orderBtn" onclick="placeOrder()">Hantar Pesanan</button>
-    </div>
+ 
+<section id="resellerSection" class="hidden">
 
-    <div class="card">
-      <h2>Sejarah Pesanan Saya</h2>
-      <button class="secondary" onclick="loadMyOrders()">Refresh Pesanan</button>
-      <div id="myOrders">Belum memuatkan pesanan.</div>
+  <button class="mobile-menu-btn secondary" onclick="toggleResellerSidebar()">
+    ☰ Menu Reseller
+  </button>
+
+  <div class="dashboard-layout">
+
+    <aside id="resellerSidebar" class="dashboard-sidebar">
+      <h3>USRATI RESELLER</h3>
+
+      <button class="active" onclick="showResellerPage('resellerHome', this)">
+        🏠 Dashboard
+      </button>
+
+      <button onclick="showResellerPage('resellerOrder', this)">
+        🛒 Buat Pesanan
+      </button>
+
+      <button onclick="showResellerPage('resellerHistory', this)">
+        🧾 Sejarah Pesanan
+      </button>
+
+      <button onclick="logout()">
+        ↪ Logout
+      </button>
+    </aside>
+
+    <div class="dashboard-content">
+
+      <!-- DASHBOARD -->
+      <div id="resellerHome" class="reseller-page active">
+        <div class="card">
+          <h2>Dashboard Reseller</h2>
+          <div class="muted" id="resellerWelcome"></div>
+
+          <p>Selamat datang ke Usrati Tester Ordering.</p>
+          <p>
+            Anda boleh membuat pesanan tester dan menyemak
+            status pesanan melalui menu di sebelah kiri.
+          </p>
+
+          <button onclick="showResellerPage('resellerOrder', document.querySelector('#resellerSidebar button:nth-of-type(2)'))">
+            Buat Pesanan Sekarang
+          </button>
+        </div>
+      </div>
+
+      <!-- BUAT PESANAN -->
+      <div id="resellerOrder" class="reseller-page">
+
+        <div class="card">
+          <h2>Tempahan Tester</h2>
+
+          <div class="notice">
+            Harga tester: <strong>RM9 sebalang</strong><br>
+            Postage SM: RM7 bagi setiap 1–5 balang<br>
+            Postage SS: RM11 bagi setiap 1–5 balang
+          </div>
+
+          <label>Nama penerima</label>
+          <input id="recipient" placeholder="Nama penerima">
+
+          <label>Nombor telefon</label>
+          <input id="phone" placeholder="Nombor telefon">
+
+          <label>Alamat penghantaran</label>
+          <textarea id="address" placeholder="Alamat lengkap"></textarea>
+
+          <label>Negeri</label>
+          <select id="state">
+            <option value="">Pilih negeri</option>
+            <option>Johor</option>
+            <option>Kedah</option>
+            <option>Kelantan</option>
+            <option>Melaka</option>
+            <option>Negeri Sembilan</option>
+            <option>Pahang</option>
+            <option>Perak</option>
+            <option>Perlis</option>
+            <option>Pulau Pinang</option>
+            <option>Sabah</option>
+            <option>Sarawak</option>
+            <option>Selangor</option>
+            <option>Terengganu</option>
+            <option>W.P. Kuala Lumpur</option>
+            <option>W.P. Putrajaya</option>
+            <option>W.P. Labuan</option>
+          </select>
+
+          <label for="postalCode">Poskod *</label>
+          <input
+            type="text"
+            id="postalCode"
+            placeholder="Contoh: 43000"
+            maxlength="5"
+            inputmode="numeric"
+            pattern="[0-9]{5}"
+            required
+          >
+
+          <label>Kuantiti (balang)</label>
+          <input id="quantity" type="number" min="1" value="1" oninput="calculate()">
+
+          <div class="notice" id="calculation">
+            Jumlah harga akan dipaparkan di sini.
+          </div>
+
+          <button id="orderBtn" onclick="placeOrder()">Hantar Pesanan</button>
+        </div>
+
+      </div>
+
+      <!-- SEJARAH PESANAN -->
+      <div id="resellerHistory" class="reseller-page">
+        <div class="card">
+          <h2>Sejarah Pesanan Saya</h2>
+
+          <button class="secondary" onclick="loadMyOrders()">
+            Refresh Pesanan
+          </button>
+
+          <div id="myOrders">Belum memuatkan pesanan.</div>
+        </div>
+      </div>
+
     </div>
-  </section>
+  </div>
+</section>
+
 
 
 <section id="hqSection" class="hidden">
@@ -520,6 +602,30 @@ function showHQPage(pageId, button) {
 
   // Tutup sidebar selepas pilih menu di telefon
   document.getElementById("hqSidebar").classList.remove("open");
+}
+
+function toggleResellerSidebar() {
+  document.getElementById("resellerSidebar").classList.toggle("open");
+}
+
+function showResellerPage(pageId, button) {
+  // Sembunyikan semua halaman reseller
+  document.querySelectorAll("#resellerSection .reseller-page").forEach(page => {
+    page.classList.remove("active");
+  });
+
+  // Paparkan halaman yang dipilih
+  document.getElementById(pageId).classList.add("active");
+
+  // Kemaskini menu aktif
+  document.querySelectorAll("#resellerSidebar button").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  button.classList.add("active");
+
+  // Tutup sidebar selepas pilih menu di telefon
+  document.getElementById("resellerSidebar").classList.remove("open");
 }
 
 async function logout() {
