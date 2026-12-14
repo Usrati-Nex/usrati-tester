@@ -161,6 +161,16 @@ header div {
         <option>Terengganu</option><option>W.P. Kuala Lumpur</option>
         <option>W.P. Putrajaya</option><option>W.P. Labuan</option>
       </select>
+            <label for="postalCode">Poskod *</label>
+      <input
+        type="text"
+        id="postalCode"
+        placeholder="Contoh: 43000"
+        maxlength="5"
+        inputmode="numeric"
+        pattern="[0-9]{5}"
+        required
+      >
       <label>Kuantiti (balang)</label>
       <input id="quantity" type="number" min="1" value="1" oninput="calculate()">
       <div class="notice" id="calculation">
@@ -412,9 +422,12 @@ async function placeOrder() {
   const phone = document.getElementById("phone").value.trim();
   const delivery_address = document.getElementById("address").value.trim();
   const state = document.getElementById("state").value;
+  const postal_code = document.getElementById("postalCode").value.trim();
   const quantity = Number(document.getElementById("quantity").value);
   if (!recipient_name || !phone || !delivery_address || !state || !Number.isInteger(quantity) || quantity < 1)
-    return showMessage("Sila lengkapkan semua maklumat pesanan dengan betul.", "error");
+  return showMessage("Sila lengkapkan semua maklumat pesanan dengan betul.", "error");
+  if (!/^\d{5}$/.test(postal_code))
+  return showMessage("Sila masukkan poskod 5 digit yang sah.", "error");
   if (quantity > inventory.stock)
     return showMessage("Stok tidak mencukupi. Stok tersedia: " + inventory.stock, "error");
   if (!confirm("Hantar pesanan ini? Stok akan ditolak sebaik pesanan berjaya dihantar.")) return;
@@ -425,8 +438,9 @@ async function placeOrder() {
     p_recipient_name: recipient_name,
     p_phone: phone,
     p_delivery_address: delivery_address,
-    p_state: state,
-    p_quantity: quantity
+   p_state: state,
+  p_quantity: quantity,
+  p_postal_code: postal_code
   });
   btn.disabled = false;
   if (error) return showMessage(error.message, "error");
@@ -440,11 +454,12 @@ async function placeOrder() {
   await loadMyOrders();
 }
 
+
 async function loadMyOrders() {
   const box = document.getElementById("myOrders");
 
-  // Ambil maklumat pesanan
-  const {data, error} = await db.from("tester_orders").select("*")
+  const {data, error} = await db.from("tester_orders")
+    .select("*")
     .eq("user_id", currentUser.id)
     .order("created_at", {ascending:false});
 
@@ -458,7 +473,6 @@ async function loadMyOrders() {
     return;
   }
 
-  // Ambil tetapan pembayaran HQ
   const {data: settings, error: settingsError} = await db
     .from("tester_payment_settings")
     .select("*")
@@ -470,19 +484,17 @@ async function loadMyOrders() {
     return;
   }
 
-  // Maklumat bank
   const bankInfo = settings.bank_transfer_enabled ? `
     <h4>Bayaran melalui Bank Transfer</h4>
-    <p>Nama Bank: ${settings.bank_name || "-"}</p>
-    <p>Nama Akaun: ${settings.account_name || "-"}</p>
-    <p>Nombor Akaun: ${settings.account_number || "-"}</p>
+    <p>Nama Bank: ${escapeHTML(settings.bank_name || "-")}</p>
+    <p>Nama Akaun: ${escapeHTML(settings.account_name || "-")}</p>
+    <p>Nombor Akaun: ${escapeHTML(settings.account_number || "-")}</p>
   ` : "";
 
-  // Maklumat DuitNow QR
   const duitnowInfo = settings.duitnow_enabled ? `
     <h4>Bayaran melalui DuitNow QR</h4>
     ${settings.duitnow_qr_url ? `
-      <img src="${settings.duitnow_qr_url}"
+      <img src="${escapeHTML(settings.duitnow_qr_url)}"
         alt="DuitNow QR"
         style="max-width:220px;width:100%;height:auto;">
     ` : "<p>QR DuitNow belum dimuat naik oleh HQ.</p>"}
@@ -495,28 +507,162 @@ async function loadMyOrders() {
       ${duitnowInfo}
       ${settings.payment_instruction ? `
         <h4>Arahan Pembayaran</h4>
-        <p>${settings.payment_instruction}</p>
+        <p>${escapeHTML(settings.payment_instruction)}</p>
       ` : ""}
     </div>
   `;
 
-  // Paparkan sejarah pesanan
+  window.myOrderOriginals = {};
+
+  const states = [
+    "Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan",
+    "Pahang", "Perak", "Perlis", "Pulau Pinang", "Sabah",
+    "Sarawak", "Selangor", "Terengganu",
+    "Kuala Lumpur", "Putrajaya", "Labuan"
+  ];
+
   box.innerHTML = data.map(o => {
     const needsPayment =
       ["awaiting_payment", "rejected"].includes(o.payment_status)
       && o.order_status !== "cancelled";
-const selectedFile = window.selectedPaymentFiles?.[o.id];
+
+    const selectedFile = window.selectedPaymentFiles?.[o.id];
+
+    const lockedStatuses = ["shipped", "delivered", "cancelled"];
+
+    const canEdit =
+      o.payment_status !== "verified"
+      && !lockedStatuses.includes(o.order_status);
+
+    const canEditQuantity =
+      canEdit
+      && o.order_status === "pending"
+      && ["awaiting_payment", "submitted"].includes(o.payment_status);
+
+    window.myOrderOriginals[o.id] = {
+      recipient_name: o.recipient_name || "",
+      phone: o.phone || "",
+      delivery_address: o.delivery_address || "",
+      state: o.state || "",
+      postal_code: o.postal_code || "",
+      quantity: String(o.quantity)
+    };
+
+    const stateOptions = states.map(s => `
+      <option value="${escapeHTML(s)}"
+        ${s === o.state ? "selected" : ""}>
+        ${escapeHTML(s)}
+      </option>
+    `).join("");
+
+    const currentStateOption = states.includes(o.state) ? "" : `
+      <option value="${escapeHTML(o.state || "")}" selected>
+        ${escapeHTML(o.state || "-")}
+      </option>
+    `;
+
+    const detailsContent = canEdit ? `
+      <label>Nama Penerima</label>
+      <input type="text"
+        id="edit-name-${o.id}"
+        value="${escapeHTML(o.recipient_name || "")}"
+        oninput="checkOrderEditChanges('${o.id}')">
+
+      <label>Nombor Telefon</label>
+      <input type="text"
+        id="edit-phone-${o.id}"
+        value="${escapeHTML(o.phone || "")}"
+        oninput="checkOrderEditChanges('${o.id}')">
+
+      <label>Alamat Penghantaran</label>
+      <textarea
+        id="edit-address-${o.id}"
+        oninput="checkOrderEditChanges('${o.id}')">${escapeHTML(o.delivery_address || "")}</textarea>
+
+      <label>Negeri</label>
+      <select id="edit-state-${o.id}"
+        onchange="checkOrderEditChanges('${o.id}')">
+        ${currentStateOption}
+        ${stateOptions}
+      </select>
+
+      <label>Poskod</label>
+      <input type="text"
+        id="edit-postcode-${o.id}"
+        maxlength="5"
+        inputmode="numeric"
+        value="${escapeHTML(o.postal_code || "")}"
+        oninput="checkOrderEditChanges('${o.id}')">
+
+      <label>Kuantiti (balang)</label>
+      <input type="number"
+        id="edit-quantity-${o.id}"
+        min="1"
+        value="${o.quantity}"
+        ${canEditQuantity ? "" : "disabled"}
+        oninput="checkOrderEditChanges('${o.id}')">
+
+      ${!canEditQuantity ? `
+        <p style="font-size:13px;color:#777;">
+          Kuantiti tidak boleh diubah pada status pesanan ini.
+        </p>
+      ` : ""}
+
+      <button type="button"
+        id="save-edit-${o.id}"
+        style="display:none;margin-top:12px;"
+        onclick="saveResellerOrderEdit('${o.id}')">
+        Simpan Perubahan
+      </button>
+
+      ${o.payment_status === "submitted" ? `
+        <p style="font-size:13px;color:#777;">
+          Jika perubahan menyebabkan jumlah bayaran berubah,
+          bukti pembayaran perlu dihantar semula.
+        </p>
+      ` : ""}
+    ` : `
+      <p><strong>Nama Penerima:</strong> ${escapeHTML(o.recipient_name || "-")}</p>
+      <p><strong>Telefon:</strong> ${escapeHTML(o.phone || "-")}</p>
+      <p><strong>Alamat:</strong> ${escapeHTML(o.delivery_address || "-")}</p>
+      <p><strong>Negeri:</strong> ${escapeHTML(o.state || "-")}</p>
+      <p><strong>Poskod:</strong> ${escapeHTML(o.postal_code || "-")}</p>
+      <p><strong>Kuantiti:</strong> ${o.quantity} balang</p>
+      <p style="font-size:13px;color:#777;">
+        Pesanan ini tidak lagi boleh diedit.
+      </p>
+    `;
+
     return `
       <div class="order">
-        <p><strong>Pesanan #${o.order_number}</strong></p>
+        <p><strong>Pesanan #${escapeHTML(o.order_number)}</strong></p>
         <p>Tarikh: ${new Date(o.created_at).toLocaleString("ms-MY")}</p>
+        <p>Penerima: ${escapeHTML(o.recipient_name || "-")}</p>
         <p>Kuantiti: ${o.quantity} balang</p>
         <p>Jumlah: <strong>${money(o.total_amount)}</strong></p>
-        <p>Status pesanan: ${o.order_status}</p>
-        <p>Status pembayaran: ${o.payment_status}</p>
+        <p>Status pesanan: ${escapeHTML(o.order_status)}</p>
+        <p>Status pembayaran: ${escapeHTML(o.payment_status)}</p>
+
+        <button type="button"
+          id="details-btn-${o.id}"
+          onclick="toggleOrderDetails('${o.id}')">
+          Lihat / Edit
+        </button>
+
+        <div id="details-${o.id}"
+          style="display:none;margin-top:15px;padding:15px;background:#f5f5f5;border-radius:8px;">
+
+          <h3>Maklumat Pesanan</h3>
+
+          ${detailsContent}
+
+          <p><strong>Harga seunit:</strong> ${money(o.unit_price)}</p>
+          <p><strong>Pos penghantaran:</strong> ${money(o.postage_amount)}</p>
+          <p><strong>Jumlah keseluruhan:</strong> ${money(o.total_amount)}</p>
+        </div>
 
         ${o.payment_rejection_note ? `
-          <p>Sebab ditolak: ${o.payment_rejection_note}</p>
+          <p>Sebab ditolak: ${escapeHTML(o.payment_rejection_note)}</p>
         ` : ""}
 
         ${needsPayment ? `
@@ -528,44 +674,48 @@ const selectedFile = window.selectedPaymentFiles?.[o.id];
             </label>
           </p>
 
-<input type="file"
-  id="proof-${o.id}"
-  accept="image/*,.pdf"
-  onchange="showSelectedFile('${o.id}')"
-  style="position:absolute; width:1px; height:1px; opacity:0;">
+          <input type="file"
+            id="proof-${o.id}"
+            accept="image/*,.pdf"
+            onchange="showSelectedFile('${o.id}')"
+            style="position:absolute;width:1px;height:1px;opacity:0;">
 
-<label for="proof-${o.id}"
-  style="display:inline-block;
-  background:#563b75;
-  color:white;
-  padding:12px 22px;
-  border-radius:8px;
-  cursor:pointer;
-  margin:10px 0;
-  font-weight:bold;">
-  PILIH FAIL
-</label>
+          <label for="proof-${o.id}"
+            style="display:inline-block;
+            background:#563b75;
+            color:white;
+            padding:12px 22px;
+            border-radius:8px;
+            cursor:pointer;
+            margin:10px 0;
+            font-weight:bold;">
+            PILIH FAIL
+          </label>
 
-<p id="selected-${o.id}" style="font-size:14px;color:green;font-weight:bold;">
-  ${selectedFile
-    ? "Fail dipilih: " + selectedFile.name
-    : "Sila pilih bukti pembayaran."}
-</p>
+          <p id="selected-${o.id}"
+            style="font-size:14px;color:green;font-weight:bold;">
+            ${selectedFile
+              ? "Fail dipilih: " + escapeHTML(selectedFile.name)
+              : "Sila pilih bukti pembayaran."}
+          </p>
 
-<button type="button"
-  onclick="uploadPaymentProof('${o.id}')">
-  Hantar Bukti Pembayaran
-</button>
+          <button type="button"
+            onclick="uploadPaymentProof('${o.id}')">
+            Hantar Bukti Pembayaran
+          </button>
         ` : ""}
 
         ${o.tracking_number ? `
-          <p>Tracking: ${o.courier || ""} - ${o.tracking_number}</p>
+          <p>Tracking: ${escapeHTML(o.courier || "")} - ${escapeHTML(o.tracking_number)}</p>
         ` : ""}
 
         ${o.tracking_url ? `
-          <p><a href="${o.tracking_url}" target="_blank" rel="noopener">
-            Semak tracking
-          </a></p>
+          <p>
+            <a href="${escapeHTML(o.tracking_url)}"
+              target="_blank" rel="noopener">
+              Semak tracking
+            </a>
+          </p>
         ` : ""}
       </div>
     `;
@@ -584,6 +734,89 @@ const selectedFile = window.selectedPaymentFiles?.[o.id];
   } else {
     display.textContent = "Tiada fail dipilih.";
   }
+}
+  function toggleOrderDetails(orderId) {
+  const details = document.getElementById("details-" + orderId);
+  const button = document.getElementById("details-btn-" + orderId);
+
+  if (!details || !button) return;
+
+  const isHidden = details.style.display === "none";
+
+  details.style.display = isHidden ? "block" : "none";
+  button.textContent = isHidden ? "Tutup" : "Lihat / Edit";
+}
+
+
+function checkOrderEditChanges(orderId) {
+  const original = window.myOrderOriginals?.[orderId];
+  if (!original) return;
+
+  const fields = {
+    recipient_name: document.getElementById("edit-name-" + orderId)?.value.trim(),
+    phone: document.getElementById("edit-phone-" + orderId)?.value.trim(),
+    delivery_address: document.getElementById("edit-address-" + orderId)?.value.trim(),
+    state: document.getElementById("edit-state-" + orderId)?.value,
+    postal_code: document.getElementById("edit-postcode-" + orderId)?.value.trim(),
+    quantity: document.getElementById("edit-quantity-" + orderId)?.value
+  };
+
+  const changed = Object.keys(fields).some(
+    key => String(fields[key] ?? "") !== String(original[key] ?? "")
+  );
+
+  const saveButton = document.getElementById("save-edit-" + orderId);
+
+  if (saveButton) {
+    saveButton.style.display = changed ? "inline-block" : "none";
+  }
+}
+
+
+async function saveResellerOrderEdit(orderId) {
+  const recipient_name = document.getElementById("edit-name-" + orderId).value.trim();
+  const phone = document.getElementById("edit-phone-" + orderId).value.trim();
+  const delivery_address = document.getElementById("edit-address-" + orderId).value.trim();
+  const state = document.getElementById("edit-state-" + orderId).value;
+  const postal_code = document.getElementById("edit-postcode-" + orderId).value.trim();
+  const quantity = Number(document.getElementById("edit-quantity-" + orderId).value);
+
+  if (!recipient_name || !phone || !delivery_address || !state) {
+    return showMessage("Sila lengkapkan semua maklumat penerima.", "error");
+  }
+
+  if (!/^\d{5}$/.test(postal_code)) {
+    return showMessage("Sila masukkan poskod 5 digit yang sah.", "error");
+  }
+
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    return showMessage("Kuantiti mestilah sekurang-kurangnya 1.", "error");
+  }
+
+  if (!confirm("Simpan perubahan maklumat pesanan ini?")) return;
+
+  const button = document.getElementById("save-edit-" + orderId);
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  const {data, error} = await db.rpc("reseller_edit_tester_order", {
+    p_order_id: orderId,
+    p_recipient_name: recipient_name,
+    p_phone: phone,
+    p_delivery_address: delivery_address,
+    p_state: state,
+    p_postal_code: postal_code,
+    p_quantity: quantity
+  });
+
+  if (error) {
+    button.disabled = false;
+    button.textContent = "Simpan Perubahan";
+    return showMessage(error.message, "error");
+  }
+
+  showMessage("Perubahan pesanan berjaya disimpan.", "success");
+  await loadMyOrders();
 }
   async function uploadPaymentProof(orderId) {
   const input = document.getElementById("proof-" + orderId);
