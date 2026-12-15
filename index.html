@@ -490,6 +490,7 @@ header div {
   <option value="reseller">Ikut Reseller</option>
 </select>
 
+<div id="resellerList"></div>
 <div id="allOrders"></div>
         </div>
       </div>
@@ -1295,12 +1296,18 @@ async function rejectProfile(id) {
 }
 
 
-async function loadAllOrders() {
+async function loadAllOrders(selectedUserId = null) {
   const box = document.getElementById("allOrders");
 
-  const {data, error} = await db.from("tester_orders")
-    .select("*")
-    .order("created_at", {ascending:false});
+let query = db.from("tester_orders")
+  .select("*")
+  .order("created_at", {ascending:false});
+
+if (selectedUserId) {
+  query = query.eq("user_id", selectedUserId);
+}
+
+const {data, error} = await query;
 
   if (error) {
     box.textContent = error.message;
@@ -1329,7 +1336,49 @@ const resellerMap = {};
   resellerMap[p.id] = p.full_name || "Nama reseller tiada";
 });
 const sortMode = document.getElementById("orderSortMode").value;
+const resellerList = document.getElementById("resellerList");
 
+if (sortMode === "reseller" && !selectedUserId) {
+  const resellerOrders = {};
+
+  data.forEach(o => {
+    if (!o.user_id) return;
+
+    if (!resellerOrders[o.user_id]) {
+      resellerOrders[o.user_id] = {
+        name: resellerMap[o.user_id] || "Nama reseller tiada",
+        count: 0
+      };
+    }
+
+    resellerOrders[o.user_id].count++;
+  });
+
+  const resellerEntries = Object.entries(resellerOrders)
+    .sort((a, b) => a[1].name.localeCompare(b[1].name, "ms"));
+
+  box.innerHTML = "";
+
+  resellerList.innerHTML = resellerEntries.map(([userId, reseller]) => `
+    <div class="card">
+      <button onclick="showResellerOrders('${userId}')">
+        ${escapeHTML(reseller.name)} (${reseller.count} pesanan)
+      </button>
+    </div>
+  `).join("");
+
+  return;
+}
+
+resellerList.innerHTML = "";
+
+if (selectedUserId) {
+  resellerList.innerHTML = `
+    <button class="secondary" onclick="loadAllOrders()">
+      ← Kembali ke Senarai Reseller
+    </button>
+  `;
+}
 if (sortMode === "reseller") {
   data.sort((a, b) => {
     const nameA = resellerMap[a.user_id] || "Nama reseller tiada";
@@ -1570,7 +1619,15 @@ ${editPanel}
 
   box.innerHTML = orderHTML.join("");
 }
-  
+function showResellerOrders(userId) {
+  const sortSelect = document.getElementById("orderSortMode");
+  sortSelect.value = "reseller";
+
+  loadAllOrders(userId);
+}
+
+  loadAllOrders(userId);
+} 
 function toggleEditOrder(orderId) {
   const panel = document.getElementById("editOrder-" + orderId);
 
