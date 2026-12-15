@@ -484,7 +484,13 @@ header div {
         <div class="card">
           <h2>Semua Pesanan</h2>
           <button class="secondary" onclick="loadAllOrders()">Refresh Pesanan</button>
-          <div id="allOrders"></div>
+          <label>Susun Pesanan</label>
+<select id="orderSortMode" onchange="loadAllOrders()">
+  <option value="date">Ikut Tarikh (Terbaru Dahulu)</option>
+  <option value="reseller">Ikut Reseller</option>
+</select>
+
+<div id="allOrders"></div>
         </div>
       </div>
 
@@ -802,6 +808,22 @@ async function loadMyOrders() {
     box.textContent = "Belum ada pesanan.";
     return;
   }
+  const userIds = [...new Set(data.map(o => o.user_id).filter(Boolean))];
+
+const {data: profiles, error: profileError} = await db
+  .from("profiles")
+  .select("id, full_name")
+  .in("id", userIds);
+
+if (profileError) {
+  box.textContent = profileError.message;
+  return;
+}
+
+const resellerMap = {};
+(profiles || []).forEach(p => {
+  resellerMap[p.id] = p.full_name || "Nama reseller tiada";
+});
 
   const {data: settings, error: settingsError} = await db
     .from("tester_payment_settings")
@@ -1284,7 +1306,24 @@ async function loadAllOrders() {
     box.textContent = "Belum ada pesanan.";
     return;
   }
+const sortMode = document.getElementById("orderSortMode").value;
 
+if (sortMode === "reseller") {
+  data.sort((a, b) => {
+    const nameA = resellerMap[a.user_id] || "Nama reseller tiada";
+    const nameB = resellerMap[b.user_id] || "Nama reseller tiada";
+
+    const compareName = nameA.localeCompare(nameB, "ms");
+
+    if (compareName !== 0) return compareName;
+
+    return new Date(b.created_at) - new Date(a.created_at);
+  });
+} else {
+  data.sort((a, b) =>
+    new Date(b.created_at) - new Date(a.created_at)
+  );
+}
   const orderHTML = await Promise.all(data.map(async o => {
     let proofLink = "";
 
@@ -1468,8 +1507,9 @@ ${!canEditState ? `<p>Negeri tidak boleh diubah selepas pembayaran disahkan.</p>
 
 return `
       <div class="order">
-        <p><strong>Pesanan #${o.order_number}</strong></p>
-        <p>Penerima: ${escapeHTML(o.recipient_name)}</p>
+      <p><strong>Pesanan #${o.order_number}</strong></p>
+      <p>Reseller: <strong>${escapeHTML(resellerMap[o.user_id] || "Nama reseller tiada")}</strong></p>
+      <p>Penerima: ${escapeHTML(o.recipient_name)}</p>
         <p>Telefon: ${escapeHTML(o.phone)}</p>
         <p>Alamat: ${escapeHTML(o.delivery_address)}, ${escapeHTML(o.state)}</p>
         <p>Kuantiti: ${o.quantity} | Jumlah:
