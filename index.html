@@ -825,19 +825,7 @@ const resellerMap = {};
 (profiles || []).forEach(p => {
   resellerMap[p.id] = p.full_name || "Nama reseller tiada";
 });
-  const userIds = [...new Set(data.map(o => o.user_id).filter(Boolean))];
 
-const {data: profiles, error: profileError} = await db
-  .from("profiles")
-  .select("id, full_name")
-  .in("id", userIds);
-
-if (profileError) {
-  box.textContent = profileError.message;
-  return;
-}
-
-const resellerMap = {};
 (profiles || []).forEach(p => {
   resellerMap[p.id] = p.full_name || "Nama reseller tiada";
 });
