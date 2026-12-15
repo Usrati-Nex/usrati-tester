@@ -189,7 +189,12 @@ header div {
     <label>Password</label>
     <input id="loginPassword" type="password" placeholder="Password">
     <button id="loginBtn" onclick="login()">Login</button>
-
+<p style="text-align:right; margin-top:10px;">
+  <a href="#" onclick="resetPassword(); return false;"
+     style="color:#563b75; font-weight:bold;">
+    Lupa Password?
+  </a>
+</p>
     <div class="notice">
       Belum mempunyai akaun? Daftar sebagai reseller di bawah.
     </div>
@@ -556,6 +561,23 @@ async function login() {
   const {error} = await db.auth.signInWithPassword({email, password});
   if (error) return showMessage(error.message, "error");
   await checkSession();
+}
+  async function resetPassword() {
+  const email = document.getElementById("loginEmail").value.trim();
+
+  if (!email) {
+    return showMessage("Sila masukkan email anda dahulu.", "error");
+  }
+
+  const {error} = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+
+  if (error) {
+    return showMessage(error.message, "error");
+  }
+
+  showMessage("Link reset password telah dihantar ke email anda. Sila semak inbox atau spam.", "success");
 }
 async function register() {
   const full_name = document.getElementById("regName").value.trim();
